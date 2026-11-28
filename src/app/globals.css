@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+:root {
+  --bg-page: #f7f4ee;
+  --bg-card: #fdfbf7;
+  --bg-raised: #efe9df;
+  --ink-primary: #1f1b16;
+  --ink-secondary: #5e554a;
+  --ink-muted: #7b7266;
+  --hairline: rgba(31, 27, 22, 0.14);
+  --accent: #d9480f;
+  --positive: #15803d;
+  --warn: #b45309;
+  --negative: #dc2626;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--bg-page);
+  color: var(--ink-primary);
+  font-family: var(--font-space-grotesk), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-syne), var(--font-space-grotesk), system-ui, sans-serif;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-ibm-plex-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Component primitives ---- */
+
+.nb-card {
+  background-color: var(--bg-card);
+  border: 1.5px solid var(--ink-primary);
+  border-radius: 12px;
+}
+
+/* Primary button: dark fill + vermilion offset shadow — the one rich moment on chrome */
+.nb-button-primary {
+  background-color: var(--ink-primary);
+  color: #fdfbf7;
+  border: 1.5px solid var(--ink-primary);
+  border-radius: 8px;
+  box-shadow: 2px 2px 0 var(--accent);
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nb-button-primary:hover {
+  background-color: #2e2821;
+}
+
+.nb-button-primary:active {
+  transform: translate(1px, 1px) scale(0.98);
+}
+
+.nb-button-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+/* Secondary button: raised surface, hairline border */
+.nb-button-secondary {
+  background-color: var(--bg-raised);
+  color: var(--ink-primary);
+  border: 1.5px solid var(--ink-primary);
+  border-radius: 8px;
+  transition:
+    background-color 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nb-button-secondary:hover {
+  background-color: #e6dfd2;
+}
+
+.nb-button-secondary:active {
+  transform: scale(0.98);
+}
+
+/* Shared input style (used inline via className — no global rule to avoid leaking) */
