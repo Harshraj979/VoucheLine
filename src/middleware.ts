@@ -1,8 +1,9 @@
-export const runtime = "nodejs";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyToken, COOKIE_NAME } from "@/lib/auth";
 
-const PUBLIC = new Set(["/login", "/api/auth/login"]);
+export const runtime = "nodejs";
+
+const PUBLIC = new Set(["/login", "/api/auth/login", "/api/health"]);
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -13,6 +14,11 @@ export async function middleware(req: NextRequest) {
 
   const token = req.cookies.get(COOKIE_NAME)?.value;
   if (!token) {
+    // API clients get JSON, pages get a redirect — never an HTML login
+    // page in response to an API call.
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    }
     return NextResponse.redirect(new URL("/login", req.url));
   }
 
@@ -20,6 +26,9 @@ export async function middleware(req: NextRequest) {
     await verifyToken(token);
     return NextResponse.next();
   } catch {
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "Invalid session" }, { status: 401 });
+    }
     const res = NextResponse.redirect(new URL("/login", req.url));
     res.cookies.delete(COOKIE_NAME);
     return res;
