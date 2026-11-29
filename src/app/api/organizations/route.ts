@@ -1,21 +1,125 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAndEvaluateOrganization, listOrganizations } from "@/lib/db";
+import { z } from "zod";
+import {
+  createAndEvaluateOrganization,
+  getErrorCode,
+  listOrganizations,
+} from "@/lib/db";
 import { probeWebsiteSignals } from "@/lib/verifier";
-import type { OrganizationInput, RegistrationStatus } from "@/lib/types";
+import { assertSameOrigin, requireAuth } from "@/lib/auth";
+import type { OrganizationInput } from "@/lib/types";
+
+const CURRENT_YEAR = new Date().getFullYear();
+
+const httpUrl = (message: string) =>
+  z
+    .string()
+    .trim()
+    .max(2048)
+    .refine(
+      (v) => {
+        try {
+          const u = new URL(v);
+          return u.protocol === "http:" || u.protocol === "https:";
+        } catch {
+          return false;
+        }
+      },
+      { message }
+    );
+
+const listQuerySchema = z.object({
+  q: z.string().max(200).optional(),
+  verdict: z.enum(["VERIFIED", "CAUTION", "FLAGGED"]).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  page: z.coerce.number().int().min(1).default(1),
+});
+
+const createOrgSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  // Domain is derived server-side from websiteUrl; a supplied value must
+  // match it exactly, otherwise the request is rejected (no silent override).
+  domain: z.string().trim().toLowerCase().max(253).optional(),
+  websiteUrl: httpUrl("websiteUrl must be a valid http(s) URL"),
+  registrationNumber: z.string().trim().max(100).nullable().optional(),
+  jurisdiction: z.string().trim().max(200).optional(),
+  incorporationYear: z
+    .number()
+    .int()
+    .min(1900)
+    .max(CURRENT_YEAR)
+    .nullable()
+    .optional(),
+  registrationStatus: z
+    .enum(["ACTIVE", "PENDING", "UNVERIFIED", "STRUCK_OFF"])
+    .optional()
+    .default("UNVERIFIED"),
+  contactEmail: z.string().trim().email().max(254),
+  internshipTitle: z.string().trim().min(1).max(200),
+  internshipDescription: z.string().trim().min(10).max(5000),
+  stipendMonthly: z.string().trim().max(100).optional(),
+  durationWeeks: z.number().int().min(1).max(104).nullable().optional(),
+  officeAddress: z.string().trim().max(500).optional(),
+  linkedinUrl: z
+    .string()
+    .trim()
+    .max(2048)
+    .optional()
+    .refine(
+      (v) =>
+        v === undefined ||
+        v === "" ||
+        (() => {
+          try {
+            const u = new URL(v);
+            return u.protocol === "http:" || u.protocol === "https:";
+          } catch {
+            return false;
+          }
+        })(),
+      { message: "linkedinUrl must be a valid http(s) URL or empty" }
+    ),
+});
+
+function firstIssue(error: z.ZodError): string {
+  return error.issues[0]?.message ?? "Invalid input";
+}
+
+async function parseJson(request: NextRequest): Promise<unknown | null> {
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+}
 
 export async function GET(request: NextRequest) {
   try {
+    if (!(await requireAuth(request))) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    }
     const { searchParams } = new URL(request.url);
-    const query = searchParams.get("q") ?? undefined;
-    const verdict = searchParams.get("verdict") ?? undefined;
-    const organizations = await listOrganizations({ query, verdict });
-    return NextResponse.json({ organizations });
+    const parsed = listQuerySchema.safeParse({
+      q: searchParams.get("q") ?? undefined,
+      verdict: searchParams.get("verdict") ?? undefined,
+      limit: searchParams.get("limit") ?? undefined,
+      page: searchParams.get("page") ?? undefined,
+    });
+    if (!parsed.success) {
+      return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 });
+    }
+    const { q, verdict, limit, page } = parsed.data;
+    const organizations = await listOrganizations({
+      query: q,
+      verdict,
+      take: limit,
+      skip: (page - 1) * limit,
+    });
+    return NextResponse.json({ organizations, limit, page });
   } catch (err) {
+    console.error("GET /api/organizations failed", err);
     return NextResponse.json(
-      {
-        error:
-          err instanceof Error ? err.message : "Failed to load organizations",
-      },
+      { error: "Failed to load organizations" },
       { status: 500 }
     );
   }
@@ -23,92 +127,72 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json()) as Partial<OrganizationInput>;
-    if (!body.name?.trim() || !body.internshipTitle?.trim() || !body.internshipDescription?.trim()) {
+    if (!(await requireAuth(request))) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    }
+    if (!assertSameOrigin(request)) {
+      return NextResponse.json({ error: "Cross-origin request forbidden" }, { status: 403 });
+    }
+
+    const body = await parseJson(request);
+    if (body === null || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+    const parsed = createOrgSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 });
+    }
+    const data = parsed.data;
+
+    // Derive the domain server-side from the validated website URL.
+    const url = new URL(data.websiteUrl);
+    const derivedDomain = url.hostname.replace(/^www\./, "").toLowerCase();
+    if (data.domain && data.domain !== derivedDomain) {
       return NextResponse.json(
-        {
-          error:
-            "Organization name, internship title, and role description are required.",
-        },
+        { error: "domain does not match websiteUrl" },
         { status: 400 }
       );
     }
 
-    const websiteUrl = (body.websiteUrl ?? "").trim();
-    let domain = (body.domain ?? "").trim();
-    if (!domain && websiteUrl) {
-      try {
-        domain = new URL(
-          websiteUrl.startsWith("http") ? websiteUrl : `https://${websiteUrl}`
-        ).hostname.replace(/^www\./, "");
-      } catch {
-        domain = "";
-      }
-    }
-
-    const normalizedUrl =
-      websiteUrl && !websiteUrl.startsWith("http")
-        ? `https://${websiteUrl}`
-        : websiteUrl;
-
-    const probe = normalizedUrl
-      ? await probeWebsiteSignals(normalizedUrl)
-      : { hasSsl: false, liveHttpStatus: null, reachable: false };
-
-    const validStatuses: RegistrationStatus[] = [
-      "ACTIVE",
-      "PENDING",
-      "UNVERIFIED",
-      "STRUCK_OFF",
-    ];
-    const registrationStatus = validStatuses.includes(
-      body.registrationStatus as RegistrationStatus
-    )
-      ? (body.registrationStatus as RegistrationStatus)
-      : "UNVERIFIED";
+    // Probe the site ourselves. Client-supplied hasSsl / domainAgeDays /
+    // liveHttpStatus are ignored entirely — they are never read from the body.
+    const probe = await probeWebsiteSignals(data.websiteUrl);
 
     const input: OrganizationInput = {
-      name: body.name.trim(),
-      domain,
-      websiteUrl: normalizedUrl,
-      registrationNumber: (body.registrationNumber ?? "UNVERIFIED").trim(),
-      jurisdiction: (body.jurisdiction ?? "Not Disclosed").trim(),
-      incorporationYear:
-        typeof body.incorporationYear === "number" &&
-        !Number.isNaN(body.incorporationYear)
-          ? body.incorporationYear
+      name: data.name,
+      domain: derivedDomain,
+      websiteUrl: data.websiteUrl,
+      registrationNumber:
+        data.registrationNumber && data.registrationNumber.trim()
+          ? data.registrationNumber.trim()
           : null,
-      registrationStatus,
-      contactEmail: (body.contactEmail ?? "").trim(),
-      internshipTitle: body.internshipTitle.trim(),
-      internshipDescription: body.internshipDescription.trim(),
-      stipendMonthly: (body.stipendMonthly ?? "Undisclosed").trim(),
-      durationWeeks:
-        typeof body.durationWeeks === "number" &&
-        !Number.isNaN(body.durationWeeks)
-          ? body.durationWeeks
-          : null,
-      officeAddress: (body.officeAddress ?? "").trim(),
-      linkedinUrl: (body.linkedinUrl ?? "").trim(),
-      hasSsl: body.hasSsl ?? probe.hasSsl,
-      domainAgeDays:
-        typeof body.domainAgeDays === "number" &&
-        !Number.isNaN(body.domainAgeDays)
-          ? body.domainAgeDays
-          : null,
+      jurisdiction: (data.jurisdiction ?? "Not Disclosed").trim() || "Not Disclosed",
+      incorporationYear: data.incorporationYear ?? null,
+      registrationStatus: data.registrationStatus,
+      contactEmail: data.contactEmail,
+      internshipTitle: data.internshipTitle,
+      internshipDescription: data.internshipDescription,
+      stipendMonthly: (data.stipendMonthly ?? "Undisclosed").trim() || "Undisclosed",
+      durationWeeks: data.durationWeeks ?? null,
+      officeAddress: (data.officeAddress ?? "").trim(),
+      linkedinUrl: (data.linkedinUrl ?? "").trim(),
+      hasSsl: probe.hasSsl,
+      domainAgeDays: null,
       liveHttpStatus: probe.liveHttpStatus,
     };
 
     const organization = await createAndEvaluateOrganization(input);
     return NextResponse.json({ organization }, { status: 201 });
   } catch (err) {
+    if (getErrorCode(err) === "DUPLICATE_DOMAIN") {
+      return NextResponse.json(
+        { error: "An organization with this domain already exists" },
+        { status: 409 }
+      );
+    }
+    console.error("POST /api/organizations failed", err);
     return NextResponse.json(
-      {
-        error:
-          err instanceof Error
-            ? err.message
-            : "Failed to evaluate organization",
-      },
+      { error: "Failed to evaluate organization" },
       { status: 500 }
     );
   }
