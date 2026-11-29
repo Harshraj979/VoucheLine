@@ -21,9 +21,29 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
+  // NOTE: no production URL is configured for this app yet — update
+  // metadataBase to the real deployed origin (e.g. https://vouchline.app)
+  // before sharing links publicly.
+  metadataBase: new URL("https://vouchline.example"),
   title: "Vouchline — Internship Verification Registry",
   description:
     "Evaluate hiring organizations using corporate registration records, website signals, internship descriptions, and complaint patterns.",
+  icons: {
+    icon: "/favicon.svg",
+  },
+  openGraph: {
+    title: "Vouchline — Internship Verification Registry",
+    description:
+      "Evaluate hiring organizations using corporate registration records, website signals, internship descriptions, and complaint patterns.",
+    type: "website",
+    siteName: "Vouchline",
+  },
+  twitter: {
+    card: "summary",
+    title: "Vouchline — Internship Verification Registry",
+    description:
+      "Evaluate hiring organizations using corporate registration records, website signals, internship descriptions, and complaint patterns.",
+  },
 };
 
 export default function RootLayout({
