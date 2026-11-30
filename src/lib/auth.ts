@@ -90,15 +90,29 @@ export async function requireAuth(
 
 /**
  * CSRF guard for state-changing cookie-authenticated requests: when the
- * browser sends an Origin header it must match this site's origin.
+ * browser sends an Origin header its host must match this site's host.
  * Requests with no Origin header (same-origin fetch / non-browser clients)
  * are allowed through — SameSite=lax is the remaining defence there.
+ *
+ * Hosts are compared, not full origins: behind a TLS-terminating proxy
+ * (Render, Vercel, any load balancer) the browser sees https while the
+ * app itself sees plain http, so a strict origin comparison rejects
+ * every legitimate request from the deployed site. A foreign Origin
+ * host is still rejected. The host comes from `x-forwarded-host` when
+ * the proxy sets it, else the Host header, else the request URL.
  */
 export function assertSameOrigin(req: NextRequest): boolean {
   const origin = req.headers.get("origin");
   if (!origin) return true;
   try {
-    return new URL(origin).origin === new URL(req.url).origin;
+    const originHost = new URL(origin).host;
+    const forwardedHost = req.headers
+      .get("x-forwarded-host")
+      ?.split(",")[0]
+      ?.trim();
+    const host =
+      forwardedHost ?? req.headers.get("host") ?? new URL(req.url).host;
+    return originHost === host;
   } catch {
     return false;
   }
