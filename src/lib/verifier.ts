@@ -1,3 +1,5 @@
+import dns from "dns/promises";
+import net from "net";
 import type {
   ComplaintRecord,
   EvaluationResult,
@@ -16,6 +18,17 @@ const FREE_EMAIL_DOMAINS = new Set([
   "icloud.com",
   "aol.com",
   "mail.com",
+]);
+
+const PLACEHOLDER_REG_NUMS = new Set([
+  "UNVERIFIED",
+  "UNKNOWN",
+  "PENDING",
+  "NONE",
+  "NA",
+  "N/A",
+  "TBD",
+  "NOT DISCLOSED",
 ]);
 
 const DESCRIPTION_RED_FLAGS: Array<{
@@ -85,28 +98,77 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(value)));
 }
 
+export function safeHttpUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.toString();
+    }
+    return "";
+  } catch {
+    return "";
+  }
+}
+
+function isPrivateOrReservedIp(ip: string): boolean {
+  const clean = ip.replace(/^::ffff:/i, "");
+  if (net.isIPv4(clean)) {
+    const [a, b] = clean.split(".").map(Number);
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a >= 224) return true;
+    return false;
+  }
+  const lower = ip.toLowerCase();
+  return (
+    lower === "::1" ||
+    lower === "::" ||
+    lower.startsWith("fc") ||
+    lower.startsWith("fd") ||
+    lower.startsWith("fe80")
+  );
+}
+
 export async function probeWebsiteSignals(websiteUrl: string): Promise<{
   hasSsl: boolean;
   liveHttpStatus: number | null;
   reachable: boolean;
 }> {
-  const normalized = websiteUrl.trim();
-  if (!normalized) {
+  const safe = safeHttpUrl(websiteUrl);
+  if (!safe) {
     return { hasSsl: false, liveHttpStatus: null, reachable: false };
   }
 
-  const hasSsl = normalized.startsWith("https://");
+  const parsed = new URL(safe);
+  const hasSsl = parsed.protocol === "https:";
+  const host = parsed.hostname;
+
+  // SSRF guard: block literal private IPs and private DNS resolutions
+  if (net.isIP(host) && isPrivateOrReservedIp(host)) {
+    return { hasSsl, liveHttpStatus: null, reachable: false };
+  }
+
   try {
+    const resolved = await dns.lookup(host, { all: true });
+    if (resolved.length === 0 || resolved.some((r) => isPrivateOrReservedIp(r.address))) {
+      return { hasSsl, liveHttpStatus: null, reachable: false };
+    }
+
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3500);
-    const res = await fetch(normalized, {
+    const res = await fetch(safe, {
       method: "HEAD",
-      redirect: "follow",
+      redirect: "manual",
       signal: controller.signal,
     });
     clearTimeout(timer);
     return {
-      hasSsl: res.url.startsWith("https://") || hasSsl,
+      hasSsl,
       liveHttpStatus: res.status,
       reachable: res.status >= 200 && res.status < 400,
     };
@@ -127,14 +189,17 @@ export function evaluateOrganization(
   // 1. Company Registration (max 25)
   let regPoints = 0;
   const regNum = input.registrationNumber.trim();
-  const hasValidRegFormat = /^[A-Z0-9-]{6,25}$/i.test(regNum);
+  const hasValidRegFormat =
+    !PLACEHOLDER_REG_NUMS.has(regNum.toUpperCase()) &&
+    /^[A-Z0-9-]{6,25}$/i.test(regNum) &&
+    /\d/.test(regNum);
 
   if (input.registrationStatus === "ACTIVE" && hasValidRegFormat) {
     regPoints += 16;
     positiveIndicators.push(
       `Active corporate registration (${regNum}) in ${input.jurisdiction || "registry"}`
     );
-  } else if (input.registrationStatus === "PENDING") {
+  } else if (input.registrationStatus === "PENDING" && hasValidRegFormat) {
     regPoints += 8;
   } else if (input.registrationStatus === "STRUCK_OFF") {
     hasCriticalFlag = true;
@@ -145,7 +210,9 @@ export function evaluateOrganization(
 
   const currentYear = new Date().getFullYear();
   const companyAge =
-    input.incorporationYear && input.incorporationYear <= currentYear
+    input.incorporationYear !== null &&
+    input.incorporationYear >= 1900 &&
+    input.incorporationYear <= currentYear
       ? currentYear - input.incorporationYear
       : null;
 
@@ -198,6 +265,7 @@ export function evaluateOrganization(
     webPoints += 7;
     positiveIndicators.push(`Official recruiter email matches ${domain}`);
   } else if (isFreeEmail) {
+    webPoints += 0;
     redFlags.push(`Uses free webmail (${emailDomain}) instead of corporate domain`);
   } else if (emailDomain) {
     webPoints += 2;
@@ -233,7 +301,7 @@ export function evaluateOrganization(
 
   // 3. Internship Description Audit (max 25)
   let descPoints = 12;
-  const desc = `${input.internshipTitle} ${input.internshipDescription}`.trim();
+  const desc = `${input.internshipTitle} ${input.internshipDescription}`.slice(0, 12000).trim();
 
   for (const rule of DESCRIPTION_RED_FLAGS) {
     if (rule.pattern.test(desc)) {
@@ -301,7 +369,9 @@ export function evaluateOrganization(
 
   for (const [cat, count] of categoryCounts.entries()) {
     if (count >= 2) {
-      redFlags.push(`Recurring complaint pattern: ${cat.replaceAll("_", " ").toLowerCase()} (${count} reports)`);
+      redFlags.push(
+        `Recurring complaint pattern: ${cat.replaceAll("_", " ").toLowerCase()} (${count} reports)`
+      );
     }
   }
 
@@ -329,7 +399,7 @@ export function evaluateOrganization(
     presencePoints += 5;
     positiveIndicators.push("Physical office address listed");
   }
-  if (input.linkedinUrl.trim().includes("linkedin.com/")) {
+  if (/^https?:\/\/(www\.)?linkedin\.com\/company\//i.test(input.linkedinUrl.trim())) {
     presencePoints += 5;
     positiveIndicators.push("LinkedIn organization profile provided");
   }

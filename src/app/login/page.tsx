@@ -2,7 +2,14 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Shield } from "lucide-react";
+import { Shield, ArrowRight, CheckCircle2 } from "lucide-react";
+
+const FEATURES = [
+  "5-pillar verification scoring",
+  "Corporate registration checks",
+  "Live website signal analysis",
+  "Complaint log tracking",
+];
 
 export default function LoginPage() {
   const router = useRouter();
@@ -32,90 +39,157 @@ export default function LoginPage() {
 
       router.push("/");
     } catch {
-      setError("Network error — check your connection");
+      setError("Network error while signing in");
       setLoading(false);
     }
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--bg-page)] px-4">
-      <div className="w-full max-w-sm">
-        {/* Wordmark */}
-        <div className="mb-8 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-md border-[2px] border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#fdfbf7]">
-            <Shield className="h-5 w-5" strokeWidth={1.75} />
+    <div className="flex min-h-screen">
+      {/* Left — dark brand panel */}
+      <div
+        className="hidden lg:flex lg:w-[480px] lg:flex-col lg:justify-between lg:p-10"
+        style={{ background: "#0f172a" }}
+      >
+        {/* Logo */}
+        <div className="flex items-center gap-3">
+          <div
+            className="flex h-9 w-9 items-center justify-center rounded-lg"
+            style={{ background: "#0d9488" }}
+          >
+            <Shield className="h-5 w-5 text-white" strokeWidth={2} />
           </div>
-          <span className="font-display text-[20px] font-extrabold tracking-tight">
+          <span className="text-[18px] font-semibold text-white">
             Vouchline
           </span>
         </div>
 
-        <div className="nb-card p-6 shadow-[4px_4px_0_var(--ink-primary)]">
-          <h1 className="font-display text-[22px] font-bold leading-tight">
-            Sign in
+        {/* Hero text */}
+        <div>
+          <h1
+            className="text-[32px] font-semibold leading-tight text-white"
+            style={{ letterSpacing: "-0.02em" }}
+          >
+            Trust before you<br />
+            accept the offer.
           </h1>
-          <p className="mt-1 text-[13px] text-[var(--ink-secondary)]">
-            Verification registry — restricted access
+          <p className="mt-4 text-[15px] leading-relaxed" style={{ color: "#94a3b8" }}>
+            Vouchline scores internship organizations across registration,
+            website legitimacy, and historical complaints — so you can decide
+            with confidence.
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <div>
-              <label
-                htmlFor="email"
-                className="mb-1.5 block text-[13px] font-medium"
-              >
-                Email
-              </label>
-              <input
-                id="email"
-                type="email"
-                required
-                autoFocus
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@vouchline.local"
-                className="w-full rounded-lg border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-page)] px-3 py-2.5 text-[14px] outline-none focus:border-[var(--accent)]"
-              />
-            </div>
+          <ul className="mt-8 space-y-3">
+            {FEATURES.map((f) => (
+              <li key={f} className="flex items-center gap-3">
+                <CheckCircle2
+                  className="h-4 w-4 shrink-0"
+                  style={{ color: "#0d9488" }}
+                  strokeWidth={2}
+                />
+                <span className="text-[14px]" style={{ color: "#cbd5e1" }}>
+                  {f}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
 
-            <div>
-              <label
-                htmlFor="password"
-                className="mb-1.5 block text-[13px] font-medium"
-              >
-                Password
-              </label>
-              <input
-                id="password"
-                type="password"
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full rounded-lg border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-page)] px-3 py-2.5 text-[14px] outline-none focus:border-[var(--accent)]"
-              />
-            </div>
+        {/* Footer */}
+        <p className="text-[12px]" style={{ color: "#475569" }}>
+          © 2025 Vouchline. Internship Verification Registry.
+        </p>
+      </div>
 
-            {error && (
-              <p className="rounded-lg border border-[#dc2626]/30 bg-[#fef2f2] px-3 py-2 text-[13px] text-[#dc2626]">
-                {error}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="nb-button-primary w-full py-2.5 text-[14px] font-medium disabled:opacity-60"
+      {/* Right — form */}
+      <div className="flex flex-1 items-center justify-center bg-[#f8fafc] px-6">
+        <div className="w-full max-w-sm">
+          {/* Mobile logo */}
+          <div className="mb-8 flex items-center gap-3 lg:hidden">
+            <div
+              className="flex h-9 w-9 items-center justify-center rounded-lg"
+              style={{ background: "#0f172a" }}
             >
-              {loading ? "Signing in..." : "Sign in"}
-            </button>
-          </form>
+              <Shield className="h-5 w-5 text-white" strokeWidth={2} />
+            </div>
+            <span className="text-[18px] font-semibold text-[var(--ink-primary)]">
+              Vouchline
+            </span>
+          </div>
 
-          <p className="mt-4 text-[12px] text-[var(--ink-muted)]">
-            Default credentials: <span className="font-mono-tabular">admin@vouchline.local</span> /&nbsp;
-            <span className="font-mono-tabular">admin1234</span>
+          <div className="card p-8">
+            <h2 className="text-[22px] font-semibold text-[var(--ink-primary)]">
+              Sign in
+            </h2>
+            <p className="mt-1 text-[13px] text-[var(--ink-muted)]">
+              Enter your credentials to access the registry
+            </p>
+
+            <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+              <div>
+                <label
+                  htmlFor="email"
+                  className="mb-1.5 block text-[13px] font-medium text-[var(--ink-secondary)]"
+                >
+                  Email address
+                </label>
+                <input
+                  id="email"
+                  type="email"
+                  required
+                  autoFocus
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="admin@vouchline.local"
+                  className="input"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="password"
+                  className="mb-1.5 block text-[13px] font-medium text-[var(--ink-secondary)]"
+                >
+                  Password
+                </label>
+                <input
+                  id="password"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="input"
+                />
+              </div>
+
+              {error && (
+                <div className="rounded-lg border border-[var(--negative-border)] bg-[var(--negative-bg)] px-3.5 py-2.5 text-[13px] text-[var(--negative)]">
+                  {error}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="btn-primary w-full py-2.5 text-[14px]"
+              >
+                {loading ? (
+                  "Signing in..."
+                ) : (
+                  <>
+                    Sign in
+                    <ArrowRight className="h-4 w-4" strokeWidth={2} />
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
+
+          <p className="mt-6 text-center text-[12px] text-[var(--ink-muted)]">
+            Default: <span className="font-mono">admin@vouchline.local</span>
           </p>
         </div>
       </div>

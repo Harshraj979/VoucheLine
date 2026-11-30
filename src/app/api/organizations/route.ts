@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAndEvaluateOrganization, listOrganizations } from "@/lib/db";
-import { probeWebsiteSignals } from "@/lib/verifier";
+import { probeWebsiteSignals, safeHttpUrl } from "@/lib/verifier";
 import type { OrganizationInput, RegistrationStatus } from "@/lib/types";
 
 export async function GET(request: NextRequest) {
@@ -24,7 +24,12 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as Partial<OrganizationInput>;
-    if (!body.name?.trim() || !body.internshipTitle?.trim() || !body.internshipDescription?.trim()) {
+    const name = body.name?.trim().slice(0, 160) ?? "";
+    const internshipTitle = body.internshipTitle?.trim().slice(0, 160) ?? "";
+    const internshipDescription =
+      body.internshipDescription?.trim().slice(0, 8000) ?? "";
+
+    if (!name || !internshipTitle || !internshipDescription) {
       return NextResponse.json(
         {
           error:
@@ -34,22 +39,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const websiteUrl = (body.websiteUrl ?? "").trim();
-    let domain = (body.domain ?? "").trim();
-    if (!domain && websiteUrl) {
+    const rawUrl = (body.websiteUrl ?? "").trim().slice(0, 300);
+    const normalizedUrl = rawUrl
+      ? safeHttpUrl(rawUrl.startsWith("http") ? rawUrl : `https://${rawUrl}`)
+      : "";
+
+    let domain = "";
+    if (normalizedUrl) {
       try {
-        domain = new URL(
-          websiteUrl.startsWith("http") ? websiteUrl : `https://${websiteUrl}`
-        ).hostname.replace(/^www\./, "");
+        domain = new URL(normalizedUrl).hostname.replace(/^www\./, "");
       } catch {
         domain = "";
       }
     }
-
-    const normalizedUrl =
-      websiteUrl && !websiteUrl.startsWith("http")
-        ? `https://${websiteUrl}`
-        : websiteUrl;
 
     const probe = normalizedUrl
       ? await probeWebsiteSignals(normalizedUrl)
@@ -67,35 +69,42 @@ export async function POST(request: NextRequest) {
       ? (body.registrationStatus as RegistrationStatus)
       : "UNVERIFIED";
 
+    const currentYear = new Date().getFullYear();
+    const incorporationYear =
+      typeof body.incorporationYear === "number" &&
+      Number.isInteger(body.incorporationYear) &&
+      body.incorporationYear >= 1900 &&
+      body.incorporationYear <= currentYear
+        ? body.incorporationYear
+        : null;
+
+    const durationWeeks =
+      typeof body.durationWeeks === "number" &&
+      Number.isInteger(body.durationWeeks) &&
+      body.durationWeeks >= 1 &&
+      body.durationWeeks <= 104
+        ? body.durationWeeks
+        : null;
+
     const input: OrganizationInput = {
-      name: body.name.trim(),
+      name,
       domain,
       websiteUrl: normalizedUrl,
-      registrationNumber: (body.registrationNumber ?? "UNVERIFIED").trim(),
-      jurisdiction: (body.jurisdiction ?? "Not Disclosed").trim(),
-      incorporationYear:
-        typeof body.incorporationYear === "number" &&
-        !Number.isNaN(body.incorporationYear)
-          ? body.incorporationYear
-          : null,
+      registrationNumber: (body.registrationNumber ?? "UNVERIFIED")
+        .trim()
+        .slice(0, 40),
+      jurisdiction: (body.jurisdiction ?? "Not Disclosed").trim().slice(0, 100),
+      incorporationYear,
       registrationStatus,
-      contactEmail: (body.contactEmail ?? "").trim(),
-      internshipTitle: body.internshipTitle.trim(),
-      internshipDescription: body.internshipDescription.trim(),
-      stipendMonthly: (body.stipendMonthly ?? "Undisclosed").trim(),
-      durationWeeks:
-        typeof body.durationWeeks === "number" &&
-        !Number.isNaN(body.durationWeeks)
-          ? body.durationWeeks
-          : null,
-      officeAddress: (body.officeAddress ?? "").trim(),
-      linkedinUrl: (body.linkedinUrl ?? "").trim(),
-      hasSsl: body.hasSsl ?? probe.hasSsl,
-      domainAgeDays:
-        typeof body.domainAgeDays === "number" &&
-        !Number.isNaN(body.domainAgeDays)
-          ? body.domainAgeDays
-          : null,
+      contactEmail: (body.contactEmail ?? "").trim().slice(0, 160),
+      internshipTitle,
+      internshipDescription,
+      stipendMonthly: (body.stipendMonthly ?? "Undisclosed").trim().slice(0, 60),
+      durationWeeks,
+      officeAddress: (body.officeAddress ?? "").trim().slice(0, 240),
+      linkedinUrl: safeHttpUrl((body.linkedinUrl ?? "").trim().slice(0, 300)),
+      hasSsl: probe.hasSsl,
+      domainAgeDays: null,
       liveHttpStatus: probe.liveHttpStatus,
     };
 

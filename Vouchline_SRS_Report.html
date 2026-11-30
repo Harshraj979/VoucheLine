@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Vouchline — Software Requirements Specification</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 22mm 20mm 22mm 20mm;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      color: #1a1a1a;
+      font-size: 10.5pt;
+      line-height: 1.55;
+      margin: 0;
+      padding: 0;
+    }
+    .cover {
+      page-break-after: always;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 245mm;
+      border-top: 6px solid #1f1b16;
+      border-bottom: 3px solid #d9480f;
+      padding: 28mm 8mm 18mm 8mm;
+    }
+    .cover-kicker {
+      font-size: 10pt;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #d9480f;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .cover-title {
+      font-size: 28pt;
+      font-weight: 800;
+      line-height: 1.15;
+      color: #1f1b16;
+      margin: 0 0 8px 0;
+    }
+    .cover-subtitle {
+      font-size: 16pt;
+      font-weight: 600;
+      color: #4a453e;
+      margin: 0 0 28px 0;
+    }
+    .meta-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 24px;
+    }
+    .meta-table td {
+      padding: 9px 12px;
+      border: 1px solid #d4cfc7;
+      font-size: 10pt;
+    }
+    .meta-table td.label {
+      width: 38%;
+      font-weight: 600;
+      background: #f7f4ee;
+      color: #1f1b16;
+    }
+    .cover-footer {
+      text-align: left;
+      font-size: 10.5pt;
+      color: #4a453e;
+      border-top: 1px solid #d4cfc7;
+      padding-top: 14px;
+    }
+    .page-break {
+      page-break-before: always;
+    }
+    h1 {
+      font-size: 16pt;
+      font-weight: 700;
+      color: #1f1b16;
+      border-bottom: 2px solid #1f1b16;
+      padding-bottom: 4px;
+      margin-top: 22px;
+      margin-bottom: 10px;
+      page-break-after: avoid;
+    }
+    h2 {
+      font-size: 12.5pt;
+      font-weight: 700;
+      color: #1f1b16;
+      margin-top: 16px;
+      margin-bottom: 6px;
+      page-break-after: avoid;
+    }
+    h3 {
+      font-size: 11pt;
+      font-weight: 700;
+      color: #2f2a24;
+      margin-top: 12px;
+      margin-bottom: 4px;
+      page-break-after: avoid;
+    }
+    h4 {
+      font-size: 10.5pt;
+      font-weight: 600;
+      color: #d9480f;
+      margin-top: 8px;
+      margin-bottom: 3px;
+      page-break-after: avoid;
+    }
+    p {
+      margin: 0 0 8px 0;
+      text-align: justify;
+    }
+    ul, ol {
+      margin: 4px 0 10px 0;
+      padding-left: 20px;
+    }
+    li {
+      margin-bottom: 3px;
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px 0;
+      font-size: 9.5pt;
+      page-break-inside: avoid;
+    }
+    table.data-table th {
+      background: #1f1b16;
+      color: #fdfbf7;
+      text-align: left;
+      padding: 7px 9px;
+      font-weight: 600;
+    }
+    table.data-table td {
+      border: 1px solid #d4cfc7;
+      padding: 6px 9px;
+      vertical-align: top;
+    }
+    table.data-table tr:nth-child(even) td {
+      background: #faf8f4;
+    }
+    .toc-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10pt;
+    }
+    .toc-table td {
+      padding: 3.5px 4px;
+      border-bottom: 1px dotted #ccc;
+    }
+    .toc-table td.num {
+      text-align: right;
+      width: 45px;
+      font-family: Consolas, monospace;
+      color: #555;
+    }
+    .toc-indent-1 {
+      padding-left: 18px !important;
+    }
+    .toc-indent-2 {
+      padding-left: 34px !important;
+      color: #444;
+    }
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 9.2pt;
+      background: #f3efe7;
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+    .diagram-box {
+      border: 1.5px solid #1f1b16;
+      background: #fdfbf7;
+      padding: 12px;
+      margin: 12px 0 16px 0;
+      page-break-inside: avoid;
+    }
+    .diagram-caption {
+      font-size: 9pt;
+      color: #5e554a;
+      text-align: center;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+    .link-card {
+      border: 1.5px solid #1f1b16;
+      background: #f7f4ee;
+      padding: 12px 14px;
+      margin: 8px 0 14px 0;
+      font-family: Consolas, monospace;
+      font-size: 10pt;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- COVER PAGE -->
+  <section class="cover">
+    <div>
+      <div class="cover-kicker">Software Requirements Specification</div>
+      <h1 class="cover-title" style="border:none; padding:0; margin-bottom:8px;">Vouchline</h1>
+      <p class="cover-subtitle">Internship Verification &amp; Organization Audit Platform</p>
+
+      <table class="meta-table">
+        <tr>
+          <td class="label">Project Name</td>
+          <td>Vouchline — Internship Verification Registry</td>
+        </tr>
+        <tr>
+          <td class="label">Course Code</td>
+          <td>[Enter Course Code]</td>
+        </tr>
+        <tr>
+          <td class="label">Course Name</td>
+          <td>[Enter Course Name]</td>
+        </tr>
+        <tr>
+          <td class="label">Student Name(s)</td>
+          <td>Harshraj (GitHub: Harshraj979)</td>
+        </tr>
+        <tr>
+          <td class="label">Student Registration Number(s)</td>
+          <td>[Enter Registration Number]</td>
+        </tr>
+        <tr>
+          <td class="label">Prepared For</td>
+          <td>Continuous Assessment 3</td>
+        </tr>
+        <tr>
+          <td class="label">Term</td>
+          <td>Autumn 2026</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="cover-footer">
+      <strong>Document Standard:</strong> IEEE Std 830-1998 Guide to Software Requirements Specifications<br />
+      <strong>Repository:</strong> https://github.com/Harshraj979/VoucheLine
+    </div>
+  </section>
+
+  <!-- REVISION HISTORY & TABLE OF CONTENTS -->
+  <section>
+    <h1>Revision History</h1>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Version</th>
+          <th>Date</th>
+          <th>Author</th>
+          <th>Description of Changes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1.0</td>
+          <td>2026-11-28</td>
+          <td>Harshraj</td>
+          <td>Initial SRS draft covering 5-pillar verification engine, Prisma/PostgreSQL schema, and Next.js App Router architecture.</td>
+        </tr>
+        <tr>
+          <td>1.1</td>
+          <td>2026-11-28</td>
+          <td>Harshraj</td>
+          <td>Added JWT authentication specification (`jose`), edge middleware protection, and two-page Registry/Dossier UI split.</td>
+        </tr>
+        <tr>
+          <td>1.2</td>
+          <td>2026-11-29</td>
+          <td>Harshraj</td>
+          <td>Finalized Continuous Assessment 3 submission with DFD models, GitHub repository reference, and deployment details.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h1>Table of Contents</h1>
+    <table class="toc-table">
+      <tr><td>Revision History</td><td class="num">ii</td></tr>
+      <tr><td><strong>1. Introduction</strong></td><td class="num">1</td></tr>
+      <tr><td class="toc-indent-1">1.1 Purpose</td><td class="num">1</td></tr>
+      <tr><td class="toc-indent-1">1.2 Scope</td><td class="num">1</td></tr>
+      <tr><td class="toc-indent-1">1.3 Definitions, Acronyms, and Abbreviations</td><td class="num">1</td></tr>
+      <tr><td class="toc-indent-1">1.4 References</td><td class="num">1</td></tr>
+      <tr><td class="toc-indent-1">1.5 Overview</td><td class="num">1</td></tr>
+      <tr><td><strong>2. General Description</strong></td><td class="num">2</td></tr>
+      <tr><td class="toc-indent-1">2.1 Product Perspective</td><td class="num">2</td></tr>
+      <tr><td class="toc-indent-1">2.2 Product Functions</td><td class="num">2</td></tr>
+      <tr><td class="toc-indent-1">2.3 User Characteristics</td><td class="num">2</td></tr>
+      <tr><td class="toc-indent-1">2.4 General Constraints</td><td class="num">2</td></tr>
+      <tr><td class="toc-indent-1">2.5 Assumptions and Dependencies</td><td class="num">2</td></tr>
+      <tr><td><strong>3. Specific Requirements</strong></td><td class="num">3</td></tr>
+      <tr><td class="toc-indent-1">3.1 External Interface Requirements</td><td class="num">3</td></tr>
+      <tr><td class="toc-indent-2">3.1.1 User Interfaces</td><td class="num">3</td></tr>
+      <tr><td class="toc-indent-2">3.1.2 Hardware Interfaces</td><td class="num">3</td></tr>
+      <tr><td class="toc-indent-2">3.1.3 Software Interfaces</td><td class="num">3</td></tr>
+      <tr><td class="toc-indent-2">3.1.4 Communications Interfaces</td><td class="num">3</td></tr>
+      <tr><td class="toc-indent-1">3.2 Functional Requirements</td><td class="num">3</td></tr>
+      <tr><td class="toc-indent-2">3.2.1 Organization Evaluation &amp; 5-Pillar Scoring Engine</td><td class="num">3</td></tr>
+      <tr><td class="toc-indent-2">3.2.2 Live Website &amp; Domain Signal Probing</td><td class="num">4</td></tr>
+      <tr><td class="toc-indent-2">3.2.3 Complaint Logging &amp; Automatic Re-Evaluation</td><td class="num">4</td></tr>
+      <tr><td class="toc-indent-2">3.2.4 JWT Authentication &amp; Middleware Route Guard</td><td class="num">4</td></tr>
+      <tr><td class="toc-indent-2">3.2.5 Registry Search, Filtering &amp; Dossier Inspection</td><td class="num">5</td></tr>
+      <tr><td class="toc-indent-1">3.5 Non-Functional Requirements</td><td class="num">5</td></tr>
+      <tr><td class="toc-indent-2">3.5.1–3.5.6 Performance, Reliability, Availability, Security, Maintainability, Portability</td><td class="num">5</td></tr>
+      <tr><td class="toc-indent-1">3.7 Design Constraints</td><td class="num">6</td></tr>
+      <tr><td class="toc-indent-1">3.9 Other Requirements</td><td class="num">6</td></tr>
+      <tr><td><strong>4. Analysis Models</strong></td><td class="num">6</td></tr>
+      <tr><td class="toc-indent-1">4.1 Data Flow Diagrams (DFD)</td><td class="num">6</td></tr>
+      <tr><td><strong>5. GitHub Link</strong></td><td class="num">8</td></tr>
+      <tr><td><strong>6. Deployed Link</strong></td><td class="num">8</td></tr>
+    </table>
+  </section>
+
+  <!-- SECTION 1 -->
+  <section class="page-break">
+    <h1>1. Introduction</h1>
+    <p>
+      This Software Requirements Specification (SRS) defines the functional, non-functional, interface, and architectural requirements for <strong>Vouchline</strong>, an internship verification and organization auditing platform. It serves as the authoritative specification for engineering, testing, and academic evaluation under Continuous Assessment 3 (Autumn 2026).
+    </p>
+
+    <h2>1.1 Purpose</h2>
+    <p>
+      The purpose of this SRS is to establish an unambiguous, verifiable specification for Vouchline—a web application that evaluates organizations offering student internships using corporate registration data, live website telemetry, role description heuristics, and community complaint patterns. The intended audience includes software developers, database administrators, placement cell coordinators, and academic evaluators.
+    </p>
+
+    <h2>1.2 Scope</h2>
+    <p>
+      The software product specified is <strong>Vouchline</strong> (package <code>intern-verify</code>). Vouchline provides a centralized registry where authenticated reviewers and placement coordinators can audit hiring organizations, compute transparent 0–100 legitimacy scores, inspect evidence dossiers, and record candidate complaints that dynamically recalculate organizational risk.
+    </p>
+    <ul>
+      <li><strong>In Scope:</strong> Deterministic 5-pillar organization scoring, live HTTP/HTTPS reachability probing, PostgreSQL persistence via Prisma ORM 7, stateless JWT authentication via HTTP-only cookies, searchable registry ledger, dedicated organization dossiers, and complaint pattern tracking.</li>
+      <li><strong>Out of Scope:</strong> Direct integration with paid government corporate-registry APIs (e.g., paid MCA/SEC/Companies House APIs), automated email outreach to recruiters, and public unauthenticated user self-registration.</li>
+    </ul>
+
+    <h2>1.3 Definitions, Acronyms, and Abbreviations</h2>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width: 24%;">Term / Acronym</th>
+          <th>Definition</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>SRS</strong></td><td>Software Requirements Specification (IEEE Std 830-1998).</td></tr>
+        <tr><td><strong>JWT</strong></td><td>JSON Web Token (RFC 7519), signed using HS256 via the <code>jose</code> library.</td></tr>
+        <tr><td><strong>ORM</strong></td><td>Object-Relational Mapping; implemented using Prisma 7 with <code>@prisma/adapter-pg</code>.</td></tr>
+        <tr><td><strong>CIN / EIN</strong></td><td>Corporate Identification Number / Employer Identification Number used to verify legal registration.</td></tr>
+        <tr><td><strong>Verdict Stamp</strong></td><td>Deterministic classification output: <code>VERIFIED</code> (&ge;75, no critical flags), <code>CAUTION</code> (45–74), or <code>FLAGGED</code> (&lt;45 or critical flag).</td></tr>
+        <tr><td><strong>DFD</strong></td><td>Data Flow Diagram modeling external entities, processes, and data stores.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>1.4 References</h2>
+    <ol>
+      <li>IEEE Std 830-1998, <em>IEEE Recommended Practice for Software Requirements Specifications</em>, IEEE Computer Society.</li>
+      <li>Next.js 15 App Router Documentation, Vercel Inc., <code>https://nextjs.org/docs</code>.</li>
+      <li>Prisma ORM 7 &amp; PostgreSQL Adapter Documentation, Prisma Data Inc., <code>https://www.prisma.io/docs</code>.</li>
+      <li>RFC 7519 (JSON Web Token) &amp; <code>jose</code> Library Specification, <code>https://github.com/panva/jose</code>.</li>
+    </ol>
+
+    <h2>1.5 Overview</h2>
+    <p>
+      Section 2 describes the system context, core functions, user roles, constraints, and assumptions. Section 3 details external interfaces, five core functional modules, measurable non-functional requirements, and design constraints. Section 4 presents Level-0 and Level-1 Data Flow Diagrams. Sections 5 and 6 provide the GitHub repository and deployment references.
+    </p>
+  </section>
+
+  <!-- SECTION 2 -->
+  <section class="page-break">
+    <h1>2. General Description</h1>
+
+    <h2>2.1 Product Perspective</h2>
+    <p>
+      Vouchline is a standalone, full-stack web application built on Next.js 15 (App Router) and React 19, backed by PostgreSQL 18 via Prisma ORM 7. Unlike generic job boards that accept listings without verification, Vouchline acts as an independent verification ledger—combining deterministic rule-based text auditing, live domain probing, and persistent complaint history into a single auditable dossier per organization.
+    </p>
+
+    <h2>2.2 Product Functions</h2>
+    <ul>
+      <li><strong>5-Pillar Verification Engine:</strong> Evaluates each organization across Company Registration (25 pts), Website &amp; Domain Signals (20 pts), Internship Description Audit (25 pts), Complaint Patterns (20 pts), and Legitimate Presence (10 pts).</li>
+      <li><strong>Live Website Signal Probing:</strong> Performs server-side <code>HEAD</code> requests with a 3.5-second timeout to verify HTTPS enforcement and live HTTP status codes.</li>
+      <li><strong>Registry Ledger &amp; Dossiers:</strong> Displays summary statistics and a filterable table on <code>/</code>, linking each organization to a full evidence dossier on <code>/organizations/[id]</code>.</li>
+      <li><strong>Complaint Logging &amp; Re-Scoring:</strong> Records structured complaints (<code>UPFRONT_FEE</code>, <code>UNPAID_STIPEND</code>, <code>FAKE_OFFER</code>, <code>DATA_HARVESTING</code>, <code>CERTIFICATE_MILL</code>, <code>GHOSTING</code>) and automatically recalculates the organization's score and verdict.</li>
+      <li><strong>JWT Authentication:</strong> Protects all application pages and API endpoints via Edge-compatible Next.js middleware verifying an <code>HttpOnly</code> JWT cookie.</li>
+    </ul>
+
+    <h2>2.3 User Characteristics</h2>
+    <ul>
+      <li><strong>Placement Coordinators / Reviewers:</strong> Technical or administrative staff who evaluate new hiring organizations, inspect red flags, and approve or flag internship postings.</li>
+      <li><strong>Student Applicants (via Reviewer Portal):</strong> Indirect beneficiaries whose complaint reports (fee demands, ghosting, certificate mills) are logged into the system to protect peers.</li>
+    </ul>
+
+    <h2>2.4 General Constraints</h2>
+    <ul>
+      <li><strong>Database Engine:</strong> Must use PostgreSQL with Prisma 7 schema management (<code>prisma/schema.prisma</code> and <code>prisma.config.ts</code>).</li>
+      <li><strong>Authentication Standard:</strong> Stateless JWT tokens with an 8-hour expiration stored in <code>HttpOnly</code> cookies (<code>vl_token</code>).</li>
+      <li><strong>UI Design Constraint:</strong> Neo-Brutalist typographic system (<code>Syne</code>, <code>Space Grotesk</code>, <code>IBM Plex Mono</code>) on a warm archival paper palette (<code>#f7f4ee</code>) with zero decorative gradients or AI-template clutter.</li>
+    </ul>
+
+    <h2>2.5 Assumptions and Dependencies</h2>
+    <ul>
+      <li>A PostgreSQL 18 instance is running and reachable via <code>DATABASE_URL</code> in <code>.env</code>.</li>
+      <li>Outbound network access is available from the Next.js server when running live website <code>HEAD</code> probes; unreachable domains degrade gracefully without crashing the evaluation.</li>
+      <li>Node.js v20+ (tested on v22.17.1) is installed in the runtime environment.</li>
+    </ul>
+  </section>
+
+  <!-- SECTION 3 -->
+  <section class="page-break">
+    <h1>3. Specific Requirements</h1>
+
+    <h2>3.1 External Interface Requirements</h2>
+    <h3>3.1.1 User Interfaces</h3>
+    <ul>
+      <li><code>/login</code> — Authenticated sign-in screen with email/password inputs, validation feedback, and Neo-Brutalist card framing.</li>
+      <li><code>/</code> — Registry Overview featuring 4 verdict metric cards, search bar, verdict filter tabs (<code>All</code>, <code>Verified</code>, <code>Caution</code>, <code>Flagged</code>), and full-width audit table.</li>
+      <li><code>/organizations/[id]</code> — Organization Dossier displaying overall verdict stamp, 5-pillar signal progress bars, risk/legitimate indicator lists, entity metadata, and interactive complaint log.</li>
+      <li><code>/organizations/new</code> — Structured two-section evaluation form (Company Identity &amp; Internship Role) triggering live verification.</li>
+    </ul>
+
+    <h3>3.1.2 Hardware Interfaces</h3>
+    <p>Standard x86_64/ARM64 server or workstation hardware capable of running Node.js 22+ and PostgreSQL 18; client access via any modern desktop or mobile browser at 360px–1440px+ viewport widths.</p>
+
+    <h3>3.1.3 Software Interfaces</h3>
+    <ul>
+      <li><strong>PostgreSQL 18 &amp; Prisma 7:</strong> Connected via <code>pg.Pool</code> and <code>@prisma/adapter-pg</code> across three tables: <code>organizations</code>, <code>complaints</code>, and <code>users</code>.</li>
+      <li><strong>JOSE Library (<code>jose</code>):</strong> Signs and verifies HS256 JWT tokens in Node.js API routes and Next.js middleware.</li>
+    </ul>
+
+    <h3>3.1.4 Communications Interfaces</h3>
+    <p>HTTP/HTTPS JSON REST API endpoints (<code>/api/health</code>, <code>/api/auth/*</code>, <code>/api/organizations/*</code>) over TCP/IP, plus PostgreSQL wire protocol on port 5432.</p>
+
+    <h2>3.2 Functional Requirements</h2>
+
+    <h3>3.2.1 Organization Evaluation &amp; 5-Pillar Scoring Engine</h3>
+    <h4>3.2.1.1 Introduction</h4>
+    <p>Computes a deterministic 0–100 trust score and assigns a verdict (<code>VERIFIED</code>, <code>CAUTION</code>, or <code>FLAGGED</code>) for any submitted organization.</p>
+    <h4>3.2.1.2 Inputs</h4>
+    <p>Organization name, website URL, registration number, jurisdiction, incorporation year, registration status (<code>ACTIVE</code>, <code>PENDING</code>, <code>UNVERIFIED</code>, <code>STRUCK_OFF</code>), recruiter email, role title, role description, stipend, duration, office address, and LinkedIn URL.</p>
+    <h4>3.2.1.3 Processing</h4>
+    <p><code>evaluateOrganization()</code> in <code>src/lib/verifier.ts</code> allocates points across Registration (25), Website (20), Description Audit (25), Complaints (20), and Presence (10). Critical triggers (such as upfront fee regex matches, referral pyramid phrasing, or <code>STRUCK_OFF</code> status) force a <code>FLAGGED</code> verdict regardless of total points.</p>
+    <h4>3.2.1.4 Outputs</h4>
+    <p>Persisted <code>Organization</code> record in PostgreSQL containing pillar scores, JSON <code>signals</code>, <code>redFlags</code>, and <code>positiveIndicators</code>, redirecting the user to <code>/organizations/[id]</code>.</p>
+    <h4>3.2.1.5 Error Handling</h4>
+    <p>Missing required fields (<code>name</code>, <code>internshipTitle</code>, <code>internshipDescription</code>) return HTTP <code>400</code> with a descriptive JSON error message.</p>
+
+    <h3>3.2.2 Live Website &amp; Domain Signal Probing</h3>
+    <h4>3.2.2.1 Introduction</h4>
+    <p>Verifies whether the supplied corporate website is reachable and enforces TLS encryption.</p>
+    <h4>3.2.2.2 Inputs</h4>
+    <p>Normalized <code>websiteUrl</code> string.</p>
+    <h4>3.2.2.3 Processing</h4>
+    <p><code>probeWebsiteSignals()</code> executes an HTTP <code>HEAD</code> request with a 3,500 ms <code>AbortController</code> timeout, follows redirects, and checks whether the resolved URL uses <code>https://</code>. It also compares the recruiter email domain against free webmail providers (e.g., <code>gmail.com</code>).</p>
+    <h4>3.2.2.4 Outputs</h4>
+    <p>Boolean <code>hasSsl</code>, nullable <code>liveHttpStatus</code>, and domain-match status reflected in the Website &amp; Domain signal card.</p>
+    <h4>3.2.2.5 Error Handling</h4>
+    <p>Timeouts or DNS failures are caught silently and recorded as <code>liveHttpStatus: null</code> without blocking organization creation.</p>
+
+    <h3>3.2.3 Complaint Logging &amp; Automatic Re-Evaluation</h3>
+    <h4>3.2.3.1 Introduction</h4>
+    <p>Allows reviewers to record candidate complaints against an organization and immediately recalculate its risk score.</p>
+    <h4>3.2.3.2 Inputs</h4>
+    <p><code>organizationId</code>, <code>category</code>, <code>severity</code> (<code>LOW</code>–<code>CRITICAL</code>), <code>reporterRole</code>, and <code>summary</code> (&ge;10 characters).</p>
+    <h4>3.2.3.3 Processing</h4>
+    <p><code>POST /api/organizations/[id]/complaints</code> inserts the complaint into PostgreSQL, queries all complaints for that organization, re-runs <code>evaluateOrganization()</code>, detects recurring patterns (&ge;2 complaints in the same category), and updates the parent <code>Organization</code> record.</p>
+    <h4>3.2.3.4 Outputs</h4>
+    <p>HTTP <code>201</code> returning the new complaint and updated organization dossier.</p>
+    <h4>3.2.3.5 Error Handling</h4>
+    <p>Summaries under 10 characters return HTTP <code>400</code>; unknown organization IDs return HTTP <code>404</code>.</p>
+
+    <h3>3.2.4 JWT Authentication &amp; Middleware Route Guard</h3>
+    <h4>3.2.4.1 Introduction</h4>
+    <p>Restricts registry access to authenticated reviewers using stateless JWT sessions.</p>
+    <h4>3.2.4.2 Inputs</h4>
+    <p>Email and password submitted to <code>POST /api/auth/login</code>; <code>vl_token</code> cookie on subsequent requests.</p>
+    <h4>3.2.4.3 Processing</h4>
+    <p>Auto-seeds default admin (<code>admin@vouchline.local</code>) on first login if <code>users</code> is empty, validates credentials, signs an HS256 JWT with an 8-hour expiry, and sets an <code>HttpOnly</code>, <code>SameSite=Lax</code> cookie. <code>src/middleware.ts</code> verifies the cookie on every non-public route.</p>
+    <h4>3.2.4.4 Outputs</h4>
+    <p>Authenticated session cookie and user identity (<code>name</code>, <code>email</code>) or redirect to <code>/login</code>.</p>
+    <h4>3.2.4.5 Error Handling</h4>
+    <p>Invalid credentials return HTTP <code>401</code>; expired or tampered tokens trigger cookie deletion and redirect to <code>/login</code>.</p>
+
+    <h3>3.2.5 Registry Search, Filtering &amp; Dossier Inspection</h3>
+    <h4>3.2.5.1 Introduction</h4>
+    <p>Provides fast client-side and server-backed filtering across all audited organizations.</p>
+    <h4>3.2.5.2 Inputs</h4>
+    <p>Search query string (matching name, domain, registration number, or role title) and verdict filter tab (<code>ALL</code>, <code>VERIFIED</code>, <code>CAUTION</code>, <code>FLAGGED</code>).</p>
+    <h4>3.2.5.3 Processing</h4>
+    <p>Filters the seeded/persisted dataset in real time and navigates to <code>/organizations/[id]</code> on row selection.</p>
+    <h4>3.2.5.4 Outputs</h4>
+    <p>Filtered ledger table with tabular scores, case counts, and verdict stamps.</p>
+    <h4>3.2.5.5 Error Handling</h4>
+    <p>Invalid or non-existent organization IDs render the custom <code>not-found.tsx</code> 404 screen.</p>
+
+    <h2>3.5 Non-Functional Requirements</h2>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width: 22%;">Attribute</th>
+          <th>Measurable Requirement</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>3.5.1 Performance</strong></td><td>95% of database-backed SSR page renders and REST API responses (excluding external website probes) shall complete in &lt;250 ms; external HTTP probes are hard-capped at 3,500 ms.</td></tr>
+        <tr><td><strong>3.5.2 Reliability</strong></td><td>Database seeding via <code>ensureDb()</code> is idempotent; failed external HTTP probes never cause transaction rollbacks or unhandled rejections.</td></tr>
+        <tr><td><strong>3.5.3 Availability</strong></td><td>Health check endpoint (<code>GET /api/health</code>) reports PostgreSQL readiness in &lt;100 ms, enabling automated uptime monitoring.</td></tr>
+        <tr><td><strong>3.5.4 Security</strong></td><td>All non-auth routes are guarded by Edge middleware; JWTs are signed with HS256 and stored in <code>HttpOnly</code> cookies inaccessible to client-side JavaScript.</td></tr>
+        <tr><td><strong>3.5.5 Maintainability</strong></td><td>Strict TypeScript (<code>strict: true</code>), modular separation between scoring logic (<code>verifier.ts</code>), persistence (<code>db.ts</code>), and UI components, passing ESLint with 0 errors.</td></tr>
+        <tr><td><strong>3.5.6 Portability</strong></td><td>Standardized Next.js + Prisma 7 + PostgreSQL stack deployable on Windows, Linux, Docker, or managed cloud platforms (Vercel + Neon/Supabase).</td></tr>
+      </tbody>
+    </table>
+
+    <h2>3.7 Design Constraints</h2>
+    <p>
+      The system must compile cleanly under Next.js 15 App Router with Turbopack/Webpack, adhere to strict TypeScript checks, and avoid external third-party CSS frameworks beyond Tailwind CSS v4.
+    </p>
+
+    <h2>3.9 Other Requirements</h2>
+    <p>
+      On initial boot against an empty PostgreSQL database, Vouchline automatically seeds six representative organizations across <code>VERIFIED</code>, <code>CAUTION</code>, and <code>FLAGGED</code> tiers so the registry is immediately testable.
+    </p>
+  </section>
+
+  <!-- SECTION 4: ANALYSIS MODELS (DFD) -->
+  <section class="page-break">
+    <h1>4. Analysis Models</h1>
+    <p>
+      Data Flow Diagrams (DFDs) are used to model how organization records, live website telemetry, authentication tokens, and complaint reports move through Vouchline. Every process in the DFDs traces directly to Functional Requirements 3.2.1–3.2.5.
+    </p>
+
+    <h2>4.1 Data Flow Diagrams (DFD)</h2>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 760 220" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family: 'Segoe UI', Arial, sans-serif;">
+        <!-- External Entity: Reviewer -->
+        <rect x="20" y="75" width="140" height="64" rx="4" fill="#efe9df" stroke="#1f1b16" stroke-width="1.8"/>
+        <text x="90" y="103" text-anchor="middle" font-size="12" font-weight="700" fill="#1f1b16">Reviewer /</text>
+        <text x="90" y="120" text-anchor="middle" font-size="12" font-weight="700" fill="#1f1b16">Coordinator</text>
+
+        <!-- Process 0: Vouchline System -->
+        <circle cx="380" cy="107" r="64" fill="#fdfbf7" stroke="#1f1b16" stroke-width="2"/>
+        <text x="380" y="98" text-anchor="middle" font-size="11" font-weight="700" fill="#d9480f">0.0</text>
+        <text x="380" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#1f1b16">Vouchline</text>
+        <text x="380" y="130" text-anchor="middle" font-size="11" fill="#5e554a">Verification System</text>
+
+        <!-- External Entity: Target Website -->
+        <rect x="600" y="25" width="140" height="56" rx="4" fill="#efe9df" stroke="#1f1b16" stroke-width="1.8"/>
+        <text x="670" y="50" text-anchor="middle" font-size="12" font-weight="700" fill="#1f1b16">Target Company</text>
+        <text x="670" y="66" text-anchor="middle" font-size="11" fill="#5e554a">Web Server</text>
+
+        <!-- External Entity: PostgreSQL -->
+        <rect x="600" y="135" width="140" height="56" rx="4" fill="#efe9df" stroke="#1f1b16" stroke-width="1.8"/>
+        <text x="670" y="160" text-anchor="middle" font-size="12" font-weight="700" fill="#1f1b16">PostgreSQL 18</text>
+        <text x="670" y="176" text-anchor="middle" font-size="11" fill="#5e554a">Prisma Data Store</text>
+
+        <!-- Arrows Reviewer <-> System -->
+        <line x1="160" y1="92" x2="314" y2="92" stroke="#1f1b16" stroke-width="1.5"/>
+        <polygon points="314,92 306,88 306,96" fill="#1f1b16"/>
+        <text x="237" y="85" text-anchor="middle" font-size="10" fill="#1f1b16">Credentials, Org Data, Complaints</text>
+
+        <line x1="314" y1="122" x2="160" y2="122" stroke="#1f1b16" stroke-width="1.5"/>
+        <polygon points="160,122 168,118 168,126" fill="#1f1b16"/>
+        <text x="237" y="137" text-anchor="middle" font-size="10" fill="#1f1b16">JWT Cookie, Dossiers, Verdicts</text>
+
+        <!-- Arrows System <-> Web Server -->
+        <line x1="440" y1="80" x2="598" y2="52" stroke="#1f1b16" stroke-width="1.5"/>
+        <polygon points="598,52 589,50 591,58" fill="#1f1b16"/>
+        <text x="518" y="54" text-anchor="middle" font-size="10" fill="#1f1b16">HTTP HEAD Probe</text>
+
+        <line x1="598" y1="68" x2="444" y2="94" stroke="#1f1b16" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <polygon points="444,94 453,96 451,88" fill="#1f1b16"/>
+        <text x="526" y="96" text-anchor="middle" font-size="10" fill="#5e554a">SSL &amp; Status Code</text>
+
+        <!-- Arrows System <-> PostgreSQL -->
+        <line x1="442" y1="126" x2="598" y2="156" stroke="#1f1b16" stroke-width="1.5"/>
+        <polygon points="598,156 591,150 589,158" fill="#1f1b16"/>
+        <text x="522" y="132" text-anchor="middle" font-size="10" fill="#1f1b16">Persist / Update</text>
+
+        <line x1="598" y1="172" x2="438" y2="140" stroke="#1f1b16" stroke-width="1.5"/>
+        <polygon points="438,140 445,146 447,138" fill="#1f1b16"/>
+        <text x="512" y="176" text-anchor="middle" font-size="10" fill="#5e554a">Records &amp; Users</text>
+      </svg>
+      <div class="diagram-caption">Figure 4.1 — Level-0 Context Data Flow Diagram</div>
+    </div>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 760 330" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family: 'Segoe UI', Arial, sans-serif;">
+        <!-- External User -->
+        <rect x="16" y="130" width="105" height="60" rx="4" fill="#efe9df" stroke="#1f1b16" stroke-width="1.8"/>
+        <text x="68" y="157" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1f1b16">Reviewer</text>
+        <text x="68" y="173" text-anchor="middle" font-size="10" fill="#5e554a">Browser Client</text>
+
+        <!-- P1: Auth & Middleware -->
+        <rect x="175" y="25" width="150" height="54" rx="22" fill="#fdfbf7" stroke="#1f1b16" stroke-width="1.8"/>
+        <text x="250" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="#d9480f">1.0 Authenticate</text>
+        <text x="250" y="64" text-anchor="middle" font-size="10" fill="#1f1b16">JWT &amp; Middleware Guard</text>
+
+        <!-- P2: Probe & Verify -->
+        <rect x="175" y="133" width="150" height="54" rx="22" fill="#fdfbf7" stroke="#1f1b16" stroke-width="1.8"/>
+        <text x="250" y="156" text-anchor="middle" font-size="11" font-weight="700" fill="#d9480f">2.0 Evaluate Entity</text>
+        <text x="250" y="172" text-anchor="middle" font-size="10" fill="#1f1b16">5-Pillar Scoring + Probe</text>
+
+        <!-- P3: Complaint Re-evaluator -->
+        <rect x="175" y="242" width="150" height="54" rx="22" fill="#fdfbf7" stroke="#1f1b16" stroke-width="1.8"/>
+        <text x="250" y="265" text-anchor="middle" font-size="11" font-weight="700" fill="#d9480f">3.0 Log Complaint</text>
+        <text x="250" y="281" text-anchor="middle" font-size="10" fill="#1f1b16">Pattern Audit &amp; Re-score</text>
+
+        <!-- Data Stores on Right -->
+        <!-- D1: Users -->
+        <line x1="500" y1="30" x2="720" y2="30" stroke="#1f1b16" stroke-width="1.8"/>
+        <line x1="500" y1="70" x2="720" y2="70" stroke="#1f1b16" stroke-width="1.8"/>
+        <line x1="535" y1="30" x2="535" y2="70" stroke="#1f1b16" stroke-width="1.5"/>
+        <text x="517" y="54" text-anchor="middle" font-size="10.5" font-weight="700">D1</text>
+        <text x="625" y="54" text-anchor="middle" font-size="11" font-weight="600">users (PostgreSQL)</text>
+
+        <!-- D2: Organizations -->
+        <line x1="500" y1="138" x2="720" y2="138" stroke="#1f1b16" stroke-width="1.8"/>
+        <line x1="500" y1="178" x2="720" y2="178" stroke="#1f1b16" stroke-width="1.8"/>
+        <line x1="535" y1="138" x2="535" y2="178" stroke="#1f1b16" stroke-width="1.5"/>
+        <text x="517" y="162" text-anchor="middle" font-size="10.5" font-weight="700">D2</text>
+        <text x="625" y="162" text-anchor="middle" font-size="11" font-weight="600">organizations (PostgreSQL)</text>
+
+        <!-- D3: Complaints -->
+        <line x1="500" y1="246" x2="720" y2="246" stroke="#1f1b16" stroke-width="1.8"/>
+        <line x1="500" y1="286" x2="720" y2="286" stroke="#1f1b16" stroke-width="1.8"/>
+        <line x1="535" y1="246" x2="535" y2="286" stroke="#1f1b16" stroke-width="1.5"/>
+        <text x="517" y="270" text-anchor="middle" font-size="10.5" font-weight="700">D3</text>
+        <text x="625" y="270" text-anchor="middle" font-size="11" font-weight="600">complaints (PostgreSQL)</text>
+
+        <!-- Flows from User to Processes -->
+        <path d="M 121 142 L 173 56" fill="none" stroke="#1f1b16" stroke-width="1.4"/>
+        <polygon points="173,56 165,60 172,65" fill="#1f1b16"/>
+        <text x="125" y="88" font-size="9.5" fill="#1f1b16">Login / Token</text>
+
+        <line x1="121" y1="160" x2="173" y2="160" stroke="#1f1b16" stroke-width="1.4"/>
+        <polygon points="173,160 165,156 165,164" fill="#1f1b16"/>
+        <text x="147" y="152" text-anchor="middle" font-size="9.5" fill="#1f1b16">Audit Form</text>
+
+        <path d="M 121 178 L 173 264" fill="none" stroke="#1f1b16" stroke-width="1.4"/>
+        <polygon points="173,264 171,255 164,260" fill="#1f1b16"/>
+        <text x="115" y="238" font-size="9.5" fill="#1f1b16">Complaint</text>
+
+        <!-- Flows Processes to Data Stores -->
+        <line x1="325" y1="50" x2="498" y2="50" stroke="#1f1b16" stroke-width="1.4"/>
+        <polygon points="498,50 490,46 490,54" fill="#1f1b16"/>
+        <text x="412" y="43" text-anchor="middle" font-size="9.5" fill="#1f1b16">Verify / Seed Admin</text>
+
+        <line x1="325" y1="160" x2="498" y2="160" stroke="#1f1b16" stroke-width="1.4"/>
+        <polygon points="498,160 490,156 490,164" fill="#1f1b16"/>
+        <text x="412" y="152" text-anchor="middle" font-size="9.5" fill="#1f1b16">Write Signals &amp; Verdict</text>
+
+        <line x1="325" y1="268" x2="498" y2="268" stroke="#1f1b16" stroke-width="1.4"/>
+        <polygon points="498,268 490,264 490,272" fill="#1f1b16"/>
+        <text x="412" y="260" text-anchor="middle" font-size="9.5" fill="#1f1b16">Insert Complaint Row</text>
+
+        <!-- Re-score link from P3 to D2 -->
+        <path d="M 325 252 L 498 175" fill="none" stroke="#d9480f" stroke-width="1.4" stroke-dasharray="4,3"/>
+        <polygon points="498,175 489,175 493,182" fill="#d9480f"/>
+        <text x="424" y="205" text-anchor="middle" font-size="9.5" fill="#d9480f">Update Score &amp; Verdict</text>
+      </svg>
+      <div class="diagram-caption">Figure 4.2 — Level-1 Data Flow Diagram (Authentication, Evaluation &amp; Re-Scoring)</div>
+    </div>
+  </section>
+
+  <!-- SECTION 5 & 6 -->
+  <section>
+    <h1>5. GitHub Link</h1>
+    <p>
+      The complete source code, Prisma schema, verification engine, and 25 structured commits are hosted on GitHub:
+    </p>
+    <div class="link-card">
+      https://github.com/Harshraj979/VoucheLine
+    </div>
+
+    <h1>6. Deployed Link</h1>
+    <p>
+      The application is verified for production build (<code>npm run build</code>) and configured for local and cloud deployment:
+    </p>
+    <div class="link-card">
+      Local Production Server: http://localhost:3000<br />
+      Cloud Deployment Target: Vercel / Render (Next.js 15 + Managed PostgreSQL)
+    </div>
+  </section>
+
+</body>
+</html>

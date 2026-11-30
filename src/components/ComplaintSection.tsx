@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { MessageSquareWarning } from "lucide-react";
-import type { ComplaintCategory, ComplaintSeverity, OrganizationRecord } from "@/lib/types";
+import type {
+  ComplaintCategory,
+  ComplaintSeverity,
+  OrganizationRecord,
+} from "@/lib/types";
 
 const CATEGORIES: { value: ComplaintCategory; label: string }[] = [
   { value: "UPFRONT_FEE", label: "Upfront fee demand" },
@@ -14,14 +18,18 @@ const CATEGORIES: { value: ComplaintCategory; label: string }[] = [
   { value: "GHOSTING", label: "Process ghosting" },
 ];
 
-const SEVERITY_COLOR: Record<ComplaintSeverity, string> = {
-  LOW: "text-[var(--ink-muted)] border-[var(--hairline)]",
-  MEDIUM: "text-[#b45309] border-[#b45309]/30 bg-[#fffbeb]",
-  HIGH: "text-[#dc2626] border-[#dc2626]/30 bg-[#fef2f2]",
-  CRITICAL: "text-[#7f1d1d] border-[#dc2626] bg-[#fef2f2] font-bold",
+const SEVERITY_STYLE: Record<ComplaintSeverity, string> = {
+  LOW: "border-[var(--hairline)] bg-[var(--bg-raised)] text-[var(--ink-muted)]",
+  MEDIUM: "border-[#fde68a] bg-[#fffbeb] text-[#d97706]",
+  HIGH: "border-[#fecaca] bg-[#fef2f2] text-[#dc2626]",
+  CRITICAL: "border-[#fca5a5] bg-[#fef2f2] text-[#991b1b] font-semibold",
 };
 
-export function ComplaintSection({ organization }: { organization: OrganizationRecord }) {
+export function ComplaintSection({
+  organization,
+}: {
+  organization: OrganizationRecord;
+}) {
   const router = useRouter();
   const [showForm, setShowForm] = useState(false);
   const [category, setCategory] = useState<ComplaintCategory>("UPFRONT_FEE");
@@ -37,20 +45,27 @@ export function ComplaintSection({ organization }: { organization: OrganizationR
     setError(null);
 
     try {
-      const res = await fetch(`/api/organizations/${organization.id}/complaints`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ category, severity, reporterRole, summary }),
-      });
+      const res = await fetch(
+        `/api/organizations/${organization.id}/complaints`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ category, severity, reporterRole, summary }),
+        }
+      );
 
       const data = await res.json();
-      if (!res.ok) { setError(data.error || "Failed to submit"); setSubmitting(false); return; }
+      if (!res.ok) {
+        setError(data.error || "Failed to submit complaint");
+        setSubmitting(false);
+        return;
+      }
 
       setSummary("");
       setShowForm(false);
       router.refresh();
     } catch {
-      setError("Network error");
+      setError("Network error while logging complaint");
     } finally {
       setSubmitting(false);
     }
@@ -59,47 +74,63 @@ export function ComplaintSection({ organization }: { organization: OrganizationR
   const complaints = organization.complaints ?? [];
 
   return (
-    <div className="nb-card overflow-hidden shadow-[2px_2px_0_var(--ink-primary)]">
-      <div className="flex items-center justify-between border-b-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-raised)] px-5 py-4">
+    <div className="card overflow-hidden">
+      <div className="flex items-center justify-between border-b border-[var(--hairline)] px-6 py-4">
         <div className="flex items-center gap-2">
-          <MessageSquareWarning className="h-4 w-4 text-[var(--ink-secondary)]" strokeWidth={1.5} />
-          <h2 className="text-[14px] font-semibold">
-            Complaint log
+          <MessageSquareWarning
+            className="h-4 w-4 text-[var(--warn)]"
+            strokeWidth={1.75}
+          />
+          <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
+            Complaint Log
           </h2>
-          {complaints.length > 0 && (
-            <span className="font-mono-tabular rounded border border-[var(--hairline)] px-1.5 py-0.5 text-[11px] text-[var(--ink-muted)]">
-              {complaints.length}
-            </span>
-          )}
+          <span className="font-mono inline-flex h-5 w-5 items-center justify-center rounded-full bg-[var(--bg-raised)] text-[11px] font-semibold text-[var(--ink-muted)]">
+            {complaints.length}
+          </span>
         </div>
         <button
           type="button"
           onClick={() => setShowForm((p) => !p)}
-          className="nb-button-secondary px-3 py-1.5 text-[12px] font-medium"
+          className="btn-ghost py-1.5 text-[12px]"
         >
-          {showForm ? "Close" : "Log complaint"}
+          {showForm ? "Cancel" : "Log complaint"}
         </button>
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="border-b border-[var(--hairline)] bg-[var(--bg-page)] p-4 space-y-3">
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-3 border-b border-[var(--hairline)] bg-[var(--bg-raised)] p-5"
+        >
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-[12px] font-medium">Category</label>
+              <label className="mb-1 block text-[11px] font-medium text-[var(--ink-secondary)]">
+                Category
+              </label>
               <select
                 value={category}
-                onChange={(e) => setCategory(e.target.value as ComplaintCategory)}
-                className="w-full rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-card)] px-2.5 py-1.5 text-[13px] outline-none focus:border-[var(--accent)]"
+                onChange={(e) =>
+                  setCategory(e.target.value as ComplaintCategory)
+                }
+                className="input py-1.5 text-[12px]"
               >
-                {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                {CATEGORIES.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-medium">Severity</label>
+              <label className="mb-1 block text-[11px] font-medium text-[var(--ink-secondary)]">
+                Severity
+              </label>
               <select
                 value={severity}
-                onChange={(e) => setSeverity(e.target.value as ComplaintSeverity)}
-                className="w-full rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-card)] px-2.5 py-1.5 text-[13px] outline-none focus:border-[var(--accent)]"
+                onChange={(e) =>
+                  setSeverity(e.target.value as ComplaintSeverity)
+                }
+                className="input py-1.5 text-[12px]"
               >
                 <option value="LOW">Low</option>
                 <option value="MEDIUM">Medium</option>
@@ -108,29 +139,44 @@ export function ComplaintSection({ organization }: { organization: OrganizationR
               </select>
             </div>
           </div>
+
           <div>
-            <label className="mb-1 block text-[12px] font-medium">Your role</label>
+            <label className="mb-1 block text-[11px] font-medium text-[var(--ink-secondary)]">
+              Reporter role
+            </label>
             <input
               value={reporterRole}
               onChange={(e) => setReporterRole(e.target.value)}
-              placeholder="e.g. Summer 2026 Applicant"
-              className="w-full rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-card)] px-2.5 py-1.5 text-[13px] outline-none focus:border-[var(--accent)]"
+              placeholder="Summer 2026 Applicant"
+              className="input py-1.5 text-[12px]"
             />
           </div>
+
           <div>
-            <label className="mb-1 block text-[12px] font-medium">Evidence summary</label>
+            <label className="mb-1 block text-[11px] font-medium text-[var(--ink-secondary)]">
+              Summary
+            </label>
             <textarea
-              required rows={3}
+              required
+              rows={3}
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
-              placeholder="Describe the incident with specific details"
-              className="w-full rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-card)] px-2.5 py-1.5 text-[13px] outline-none focus:border-[var(--accent)]"
+              placeholder="Describe the incident or discrepancy"
+              className="input resize-none py-1.5 text-[12px]"
             />
           </div>
-          {error && <p className="text-[12px] text-[#dc2626]">{error}</p>}
+
+          {error && (
+            <p className="text-[12px] text-[var(--negative)]">{error}</p>
+          )}
+
           <div className="flex justify-end">
-            <button type="submit" disabled={submitting} className="nb-button-primary px-4 py-2 text-[13px] font-medium">
-              {submitting ? "Submitting..." : "Submit & re-evaluate"}
+            <button
+              type="submit"
+              disabled={submitting}
+              className="btn-primary py-1.5 text-[12px]"
+            >
+              {submitting ? "Re-scoring..." : "Submit & re-evaluate"}
             </button>
           </div>
         </form>
@@ -138,22 +184,29 @@ export function ComplaintSection({ organization }: { organization: OrganizationR
 
       <div className="divide-y divide-[var(--hairline)]">
         {complaints.length === 0 ? (
-          <p className="px-5 py-6 text-center text-[13px] text-[var(--ink-muted)]">
+          <p className="px-6 py-10 text-center text-[13px] text-[var(--ink-muted)]">
             No complaints on record
           </p>
         ) : (
           complaints.map((c) => (
-            <div key={c.id} className="px-5 py-4">
+            <div key={c.id} className="px-6 py-4">
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="text-[13px] font-semibold">
-                  {CATEGORIES.find((x) => x.value === c.category)?.label ?? c.category}
+                <span className="text-[12px] font-semibold text-[var(--ink-primary)]">
+                  {CATEGORIES.find((x) => x.value === c.category)?.label ??
+                    c.category}
                 </span>
-                <span className={`font-mono-tabular rounded border px-1.5 py-0.5 text-[11px] ${SEVERITY_COLOR[c.severity]}`}>
+                <span
+                  className={`font-mono rounded border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${SEVERITY_STYLE[c.severity]}`}
+                >
                   {c.severity}
                 </span>
               </div>
-              <p className="text-[13px] leading-relaxed text-[var(--ink-secondary)]">{c.summary}</p>
-              <p className="font-mono-tabular mt-2 text-[11px] text-[var(--ink-muted)]">{c.reporterRole}</p>
+              <p className="text-[12px] leading-relaxed text-[var(--ink-secondary)]">
+                {c.summary}
+              </p>
+              <p className="font-mono mt-1.5 text-[11px] text-[var(--ink-muted)]">
+                {c.reporterRole}
+              </p>
             </div>
           ))
         )}
