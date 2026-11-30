@@ -1,7 +1,24 @@
 @import "tailwindcss";
 
 :root {
-<<<<<<< HEAD
+  /* Neo-brutalist palette (my side) — canonical for shared tokens. */
+  --bg-page: #f7f4ee;
+  --bg-card: #fdfbf7;
+  --bg-raised: #efe9df;
+  --ink-primary: #1f1b16;
+  --ink-secondary: #5e554a;
+  --ink-muted: #6b6156;
+  --hairline: rgba(31, 27, 22, 0.14);
+  --accent: #d9480f;
+  /* Vermilion tints (Harsh's --accent-hover/--accent-light re-tinted so
+     .btn-primary:hover matches the resolved vermilion accent). */
+  --accent-hover: #b93a0c;
+  --accent-light: #fdeee6;
+  --positive: #15803d;
+  --warn: #b45309;
+  --negative: #dc2626;
+
+  /* Harsh's unique tokens (no collision with the palette above). */
   /* Sidebar */
   --sidebar-bg: #0f172a;
   --sidebar-hover: rgba(255, 255, 255, 0.07);
@@ -11,46 +28,13 @@
   --sidebar-text-active: #f1f5f9;
 
   /* Page / Content */
-  --bg-page: #f8fafc;
-  --bg-card: #ffffff;
-  --bg-raised: #f1f5f9;
   --bg-input: #f8fafc;
 
-  /* Typography */
-  --ink-primary: #0f172a;
-  --ink-secondary: #475569;
-  --ink-muted: #94a3b8;
-
-  /* Borders */
-  --hairline: #e2e8f0;
-
-  /* Accent — teal */
-  --accent: #0d9488;
-  --accent-hover: #0f766e;
-  --accent-light: #ccfbf1;
-
-  /* Semantic */
-  --positive: #059669;
+  /* Semantic tints */
   --positive-bg: #ecfdf5;
   --positive-border: #a7f3d0;
-
-  --warn: #d97706;
   --warn-bg: #fffbeb;
   --warn-border: #fde68a;
-
-=======
-  --bg-page: #f7f4ee;
-  --bg-card: #fdfbf7;
-  --bg-raised: #efe9df;
-  --ink-primary: #1f1b16;
-  --ink-secondary: #5e554a;
-  --ink-muted: #6b6156;
-  --hairline: rgba(31, 27, 22, 0.14);
-  --accent: #d9480f;
-  --positive: #15803d;
-  --warn: #b45309;
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
-  --negative: #dc2626;
   --negative-bg: #fef2f2;
   --negative-border: #fecaca;
 }
@@ -63,14 +47,11 @@ html,
 body {
   background-color: var(--bg-page);
   color: var(--ink-primary);
-  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-space-grotesk), var(--font-inter), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-<<<<<<< HEAD
-.font-mono {
-=======
 /* Visible keyboard focus everywhere — colour alone is not enough. */
 :focus-visible {
   outline: 2px solid var(--accent);
@@ -82,9 +63,67 @@ body {
 }
 
 .font-mono-tabular {
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
   font-family: var(--font-ibm-plex-mono), ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
+}
+
+.font-mono {
+  font-family: var(--font-ibm-plex-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Component primitives (neo-brutalist) ---- */
+
+.nb-card {
+  background-color: var(--bg-card);
+  border: 1.5px solid var(--ink-primary);
+  border-radius: 12px;
+}
+
+/* Primary button: dark fill + vermilion offset shadow — the one rich moment on chrome */
+.nb-button-primary {
+  background-color: var(--ink-primary);
+  color: #fdfbf7;
+  border: 1.5px solid var(--ink-primary);
+  border-radius: 8px;
+  box-shadow: 2px 2px 0 var(--accent);
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nb-button-primary:hover {
+  background-color: #2e2821;
+}
+
+.nb-button-primary:active {
+  transform: translate(1px, 1px) scale(0.98);
+}
+
+.nb-button-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+/* Secondary button: raised surface, hairline border */
+.nb-button-secondary {
+  background-color: var(--bg-raised);
+  color: var(--ink-primary);
+  border: 1.5px solid var(--ink-primary);
+  border-radius: 8px;
+  transition:
+    background-color 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nb-button-secondary:hover {
+  background-color: #e6dfd2;
+}
+
+.nb-button-secondary:active {
+  transform: scale(0.98);
 }
 
 /* ── Cards ── */
@@ -112,7 +151,7 @@ body {
 
 .input:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
+  box-shadow: 0 0 0 3px rgba(217, 72, 15, 0.12);
 }
 
 .input::placeholder {
@@ -141,14 +180,13 @@ body {
 
 .btn-primary:hover {
   background: var(--accent-hover);
-  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.28);
+  box-shadow: 0 4px 12px rgba(217, 72, 15, 0.28);
 }
 
 .btn-primary:active {
   transform: scale(0.98);
 }
 
-<<<<<<< HEAD
 .btn-primary:disabled {
   opacity: 0.55;
   cursor: not-allowed;
@@ -372,7 +410,8 @@ body {
   flex-shrink: 0;
   border: 1px solid var(--hairline);
   text-transform: uppercase;
-=======
+}
+
 /* Shared input style — use .nb-input / .nb-input-mono in every form. */
 .nb-input {
   width: 100%;
@@ -456,5 +495,4 @@ body {
   .nb-fade-up {
     animation: none;
   }
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
 }

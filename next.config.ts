@@ -1,8 +1,6 @@
+import path from "path";
 import type { NextConfig } from "next";
 
-<<<<<<< HEAD
-const nextConfig: NextConfig = {};
-=======
 const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname),
   async headers() {
@@ -27,6 +25,5 @@ const nextConfig: NextConfig = {
     ];
   },
 };
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
 
 export default nextConfig;

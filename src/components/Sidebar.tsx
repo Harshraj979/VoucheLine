@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Shield, LayoutGrid, PlusCircle, Settings } from "lucide-react";
+import { Shield, LayoutGrid, PlusCircle } from "lucide-react";
 import { LogoutButton } from "./LogoutButton";
 
 const NAV = [

@@ -2,18 +2,6 @@ import { randomUUID, scryptSync, timingSafeEqual, createHash } from "crypto";
 import type { NextRequest } from "next/server";
 import { SignJWT, jwtVerify } from "jose";
 
-<<<<<<< HEAD
-function getSecret(): Uint8Array {
-  const raw = process.env.JWT_SECRET;
-  if (!raw || raw.length < 32) {
-    if (process.env.NODE_ENV === "production") {
-      throw new Error("JWT_SECRET must be set and at least 32 characters in production.");
-    }
-    return new TextEncoder().encode("vouchline-dev-only-secret-do-not-use-in-prod");
-  }
-  return new TextEncoder().encode(raw);
-}
-=======
 // Fail fast: a hard-coded fallback secret would let anyone forge a session
 // (the old fallback was published in this public repo). The app must not
 // start without a real secret of at least 32 characters.
@@ -25,7 +13,6 @@ if (!JWT_SECRET || JWT_SECRET.length < 32) {
   );
 }
 const SECRET = new TextEncoder().encode(JWT_SECRET);
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
 
 export const COOKIE_NAME = "vl_token";
 const EXPIRY = "8h";
@@ -50,13 +37,10 @@ export async function signToken(payload: { sub: string; email: string; name: str
     .setAudience(AUDIENCE)
     .setJti(randomUUID())
     .setExpirationTime(EXPIRY)
-    .sign(getSecret());
+    .sign(SECRET);
 }
 
 export async function verifyToken(token: string) {
-<<<<<<< HEAD
-  const { payload } = await jwtVerify(token, getSecret());
-=======
   const { payload } = await jwtVerify(token, SECRET, {
     algorithms: ["HS256"],
     issuer: ISSUER,
@@ -69,7 +53,6 @@ export async function verifyToken(token: string) {
   ) {
     throw new Error("Invalid token payload");
   }
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
   return payload as { sub: string; email: string; name: string };
 }
 
@@ -146,9 +129,11 @@ export function dummyPasswordHash(): string {
 }
 
 /**
- * Verify a password against a stored hash. Supports legacy unsalted
- * SHA-256 hashes (64 hex chars, the pre-scrypt format): a match there
- * returns needsRehash so the caller can transparently upgrade it.
+ * Verify a password against a stored hash. Supports two legacy formats,
+ * both transparently upgraded to `scrypt:` on next login:
+ * - unsalted SHA-256 hashes (64 hex chars, the pre-scrypt format);
+ * - Harsh's `salt:derived` scrypt hashes (16-byte hex salt + 64-byte hex
+ *   derived key, no `scrypt:` prefix) from the ec76e70 side of the merge.
  */
 export function verifyPassword(
   password: string,
@@ -164,6 +149,12 @@ export function verifyPassword(
   if (/^[0-9a-f]{64}$/i.test(stored)) {
     const expected = Buffer.from(stored, "hex");
     const actual = createHash("sha256").update(password).digest();
+    return { ok: safeEqual(actual, expected), needsRehash: true };
+  }
+  const legacyScrypt = /^([0-9a-f]{32}):([0-9a-f]{128})$/i.exec(stored);
+  if (legacyScrypt) {
+    const expected = Buffer.from(legacyScrypt[2], "hex");
+    const actual = scryptSync(password, legacyScrypt[1], 64);
     return { ok: safeEqual(actual, expected), needsRehash: true };
   }
   return { ok: false, needsRehash: false };

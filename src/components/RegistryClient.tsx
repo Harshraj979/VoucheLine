@@ -1,21 +1,15 @@
 "use client";
 
-<<<<<<< HEAD
-import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Search, SlidersHorizontal } from "lucide-react";
-=======
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
+import { Search, SlidersHorizontal } from "lucide-react";
 import type { OrganizationRecord, Verdict } from "@/lib/types";
 import { VerdictStamp } from "./VerdictStamp";
 
 const VERDICT_FILTERS = ["ALL", "VERIFIED", "CAUTION", "FLAGGED"] as const;
 type SortKey = "score" | "newest" | "name" | "cases";
 
-<<<<<<< HEAD
 function OrgAvatar({ name }: { name: string }) {
   const initials = name
     .split(/\s+/)
@@ -40,11 +34,6 @@ function OrgAvatar({ name }: { name: string }) {
   );
 }
 
-export function RegistryClient({
-  organizations,
-}: {
-  organizations: OrganizationRecord[];
-=======
 const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: "score", label: "Score ↓" },
   { value: "newest", label: "Newest" },
@@ -70,13 +59,10 @@ export function RegistryClient({
 }: {
   organizations: OrganizationRecord[];
   initialVerdict?: "ALL" | Verdict;
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
 }) {
   const router = useRouter();
+  const [organizations, setOrganizations] = useState(initial);
   const [query, setQuery] = useState("");
-<<<<<<< HEAD
-  const [verdict, setVerdict] = useState<"ALL" | Verdict>("ALL");
-=======
   const [verdict, setVerdict] = useState<"ALL" | Verdict>(initialVerdict);
   const [sort, setSort] = useState<SortKey>("score");
   const [page, setPage] = useState(1);
@@ -95,7 +81,6 @@ export function RegistryClient({
   useEffect(() => {
     setPage(1);
   }, [query, verdict, sort]);
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -130,51 +115,6 @@ export function RegistryClient({
     return sorted;
   }, [organizations, query, verdict, sort]);
 
-<<<<<<< HEAD
-  return (
-    <>
-      {/* Toolbar */}
-      <div className="flex flex-col gap-3 border-b border-[var(--hairline)] bg-[var(--bg-raised)] px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative max-w-72 flex-1">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-muted)]"
-            strokeWidth={2}
-          />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search organizations..."
-            aria-label="Search organizations"
-            className="input py-1.5 pl-9 text-[13px]"
-          />
-        </div>
-
-        <div className="flex items-center gap-1">
-          <SlidersHorizontal className="mr-1 h-3.5 w-3.5 text-[var(--ink-muted)]" strokeWidth={1.75} />
-          {VERDICT_FILTERS.map((tab) => {
-            const active = verdict === tab;
-            const label =
-              tab === "ALL"
-                ? "All"
-                : tab.charAt(0) + tab.slice(1).toLowerCase();
-            const activeColor =
-              tab === "VERIFIED"
-                ? "bg-[#ecfdf5] text-[#059669] border border-[#a7f3d0]"
-                : tab === "CAUTION"
-                  ? "bg-[#fffbeb] text-[#d97706] border border-[#fde68a]"
-                  : tab === "FLAGGED"
-                    ? "bg-[#fef2f2] text-[#dc2626] border border-[#fecaca]"
-                    : "bg-[var(--accent)] text-white border border-transparent";
-            return (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setVerdict(tab)}
-                className={`rounded-md px-3 py-1.5 text-[12px] font-medium transition-all ${
-                  active
-                    ? activeColor
-                    : "text-[var(--ink-secondary)] hover:bg-[var(--hairline)]"
-=======
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const pageRows = filtered.slice(
@@ -195,14 +135,11 @@ export function RegistryClient({
     <div className="nb-card overflow-hidden shadow-[3px_3px_0_var(--ink-primary)]">
       {/* Toolbar — sticky under the header so filters stay reachable. */}
       <div className="sticky top-14 z-20 flex flex-col gap-3 border-b-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-raised)] px-5 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <div className="relative max-w-xs flex-1">
-          <svg
+        <div className="relative max-w-72 flex-1">
+          <Search
             className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-muted)]"
-            fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0Z" />
-          </svg>
+            strokeWidth={2}
+          />
           <label htmlFor="registry-search" className="sr-only">
             Search organizations
           </label>
@@ -211,9 +148,9 @@ export function RegistryClient({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search organizations"
+            placeholder="Search organizations..."
             aria-label="Search organizations"
-            className="nb-input nb-input-sm nb-input-search"
+            className="input py-1.5 pl-9 text-[13px]"
           />
         </div>
 
@@ -226,7 +163,7 @@ export function RegistryClient({
             value={sort}
             onChange={(e) => setSort(e.target.value as SortKey)}
             aria-label="Sort organizations"
-            className="nb-input nb-input-sm nb-input-auto"
+            className="input w-auto py-1.5 text-[12px]"
           >
             {SORT_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
@@ -236,52 +173,43 @@ export function RegistryClient({
           </select>
 
           <div className="flex items-center gap-1" role="group" aria-label="Filter by verdict">
-            {VERDICT_FILTERS.map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => applyVerdict(tab)}
-                aria-pressed={verdict === tab}
-                className={`rounded px-2.5 py-1 text-[12px] font-medium transition-colors ${
-                  verdict === tab
-                    ? "bg-[var(--ink-primary)] text-[#fdfbf7] underline decoration-[var(--accent)] decoration-2 underline-offset-4"
-                    : "text-[var(--ink-secondary)] hover:bg-[var(--bg-card)]"
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
-                }`}
-              >
-                {label}
-              </button>
-<<<<<<< HEAD
-            );
-          })}
-=======
-            ))}
+            <SlidersHorizontal className="mr-1 h-3.5 w-3.5 text-[var(--ink-muted)]" strokeWidth={1.75} />
+            {VERDICT_FILTERS.map((tab) => {
+              const active = verdict === tab;
+              const label =
+                tab === "ALL"
+                  ? "All"
+                  : tab.charAt(0) + tab.slice(1).toLowerCase();
+              const activeColor =
+                tab === "VERIFIED"
+                  ? "bg-[#ecfdf5] text-[#059669] border border-[#a7f3d0]"
+                  : tab === "CAUTION"
+                    ? "bg-[#fffbeb] text-[#d97706] border border-[#fde68a]"
+                    : tab === "FLAGGED"
+                      ? "bg-[#fef2f2] text-[#dc2626] border border-[#fecaca]"
+                      : "bg-[var(--accent)] text-white border border-transparent";
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => applyVerdict(tab)}
+                  aria-pressed={active}
+                  className={`rounded-md px-3 py-1.5 text-[12px] font-medium transition-all ${
+                    active
+                      ? activeColor
+                      : "text-[var(--ink-secondary)] hover:bg-[var(--hairline)]"
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </div>
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
         </div>
       </div>
 
       {/* Table */}
       <div className="overflow-x-auto">
-<<<<<<< HEAD
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Organization</th>
-              <th>Role</th>
-              <th className="text-right">Score</th>
-              <th className="text-right">Complaints</th>
-              <th>Verdict</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={5}
-                  className="py-14 text-center text-[13px] text-[var(--ink-muted)]"
-                >
-=======
         <table className="w-full border-collapse text-left">
           <thead>
             <tr className="border-b border-[var(--hairline)] bg-[var(--bg-page)]">
@@ -331,65 +259,10 @@ export function RegistryClient({
             ) : filtered.length === 0 ? (
               <tr>
                 <td colSpan={8} className="px-5 py-12 text-center text-[13px] text-[var(--ink-muted)]">
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
                   No organizations match the current filter
                 </td>
               </tr>
             ) : (
-<<<<<<< HEAD
-              filtered.map((org) => (
-                <tr
-                  key={org.id}
-                  onClick={() => router.push(`/organizations/${org.id}`)}
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      router.push(`/organizations/${org.id}`);
-                    }
-                  }}
-                  className="focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[var(--accent)]"
-                >
-                  <td>
-                    <div className="flex items-center gap-3">
-                      <OrgAvatar name={org.name} />
-                      <div>
-                        <div className="text-[13px] font-semibold text-[var(--ink-primary)]">
-                          {org.name}
-                        </div>
-                        <div className="font-mono text-[11px] text-[var(--ink-muted)]">
-                          {org.registrationNumber}
-                        </div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="max-w-[200px]">
-                    <span className="block truncate text-[12px]">
-                      {org.internshipTitle}
-                    </span>
-                  </td>
-                  <td className="text-right">
-                    <span
-                      className={`font-mono text-[14px] font-semibold ${
-                        org.verdict === "VERIFIED"
-                          ? "text-[var(--positive)]"
-                          : org.verdict === "CAUTION"
-                            ? "text-[var(--warn)]"
-                            : "text-[var(--negative)]"
-                      }`}
-                    >
-                      {org.overallScore}
-                    </span>
-                  </td>
-                  <td className="text-right">
-                    <span className="font-mono text-[13px]">
-                      {org.complaintCount}
-                    </span>
-                  </td>
-                  <td>
-                    <VerdictStamp verdict={org.verdict} />
-                  </td>
-=======
               pageRows.map((org, i) => (
                 <tr
                   key={org.id}
@@ -397,9 +270,14 @@ export function RegistryClient({
                   style={{ animationDelay: `${Math.min(i, 8) * 25}ms` }}
                 >
                   <td className="sticky left-0 z-10 bg-[var(--bg-card)] px-5 py-4">
-                    <div className="text-[14px] font-semibold leading-tight">{org.name}</div>
-                    <div className="font-mono-tabular mt-0.5 text-[12px] text-[var(--ink-muted)]">
-                      {org.domain || "No domain"}
+                    <div className="flex items-center gap-3">
+                      <OrgAvatar name={org.name} />
+                      <div>
+                        <div className="text-[14px] font-semibold leading-tight">{org.name}</div>
+                        <div className="font-mono-tabular mt-0.5 text-[12px] text-[var(--ink-muted)]">
+                          {org.domain || "No domain"}
+                        </div>
+                      </div>
                     </div>
                   </td>
                   <td className="max-w-[200px] px-5 py-4">
@@ -450,7 +328,6 @@ export function RegistryClient({
                   <td className="font-mono-tabular whitespace-nowrap px-5 py-4 text-[12px] text-[var(--ink-muted)]">
                     {formatDate(org.evaluatedAt)}
                   </td>
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
                 </tr>
               ))
             )}
@@ -458,15 +335,6 @@ export function RegistryClient({
         </table>
       </div>
 
-<<<<<<< HEAD
-      {/* Footer */}
-      <div className="border-t border-[var(--hairline)] bg-[var(--bg-raised)] px-5 py-3">
-        <p className="font-mono text-[11px] text-[var(--ink-muted)]">
-          {filtered.length} of {organizations.length} organizations
-        </p>
-      </div>
-    </>
-=======
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] bg-[var(--bg-page)] px-5 py-3">
         <p className="font-mono-tabular text-[12px] text-[var(--ink-muted)]">
           {filtered.length === 0
@@ -500,6 +368,5 @@ export function RegistryClient({
         )}
       </div>
     </div>
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
   );
 }

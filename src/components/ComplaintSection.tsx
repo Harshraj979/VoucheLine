@@ -2,18 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-<<<<<<< HEAD
-import { MessageSquareWarning } from "lucide-react";
+import { MessageSquareWarning, RefreshCw, Trash2 } from "lucide-react";
 import type {
   ComplaintCategory,
   ComplaintSeverity,
   OrganizationRecord,
 } from "@/lib/types";
-=======
-import { MessageSquareWarning, RefreshCw, Trash2 } from "lucide-react";
-import type { ComplaintCategory, ComplaintSeverity, OrganizationRecord } from "@/lib/types";
 import { formatDate } from "./RegistryClient";
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
 
 /** Single source of truth for complaint category labels — every
  *  complaint UI must use this map (previously two copies drifted:
@@ -38,13 +33,6 @@ const SEVERITY_STYLE: Record<ComplaintSeverity, string> = {
   CRITICAL: "border-[#fca5a5] bg-[#fef2f2] text-[#991b1b] font-semibold",
 };
 
-<<<<<<< HEAD
-export function ComplaintSection({
-  organization,
-}: {
-  organization: OrganizationRecord;
-}) {
-=======
 /** Severity as a coloured left-edge tab on the case-file row. */
 const SEVERITY_TAB: Record<ComplaintSeverity, string> = {
   LOW: "border-l-[var(--ink-muted)]",
@@ -172,8 +160,11 @@ export function DossierActions({ organizationId, name }: { organizationId: numbe
   );
 }
 
-export function ComplaintSection({ organization }: { organization: OrganizationRecord }) {
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
+export function ComplaintSection({
+  organization,
+}: {
+  organization: OrganizationRecord;
+}) {
   const router = useRouter();
   const [showForm, setShowForm] = useState(false);
   const [category, setCategory] = useState<ComplaintCategory>("UPFRONT_FEE");
@@ -236,30 +227,18 @@ export function ComplaintSection({ organization }: { organization: OrganizationR
         <button
           type="button"
           onClick={() => setShowForm((p) => !p)}
-<<<<<<< HEAD
-          className="btn-ghost py-1.5 text-[12px]"
-=======
           aria-expanded={showForm}
-          className="nb-button-secondary px-3 py-1.5 text-[12px] font-medium"
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
+          className="btn-ghost py-1.5 text-[12px]"
         >
           {showForm ? "Cancel" : "Log complaint"}
         </button>
       </div>
 
       {showForm && (
-<<<<<<< HEAD
         <form
           onSubmit={handleSubmit}
           className="space-y-3 border-b border-[var(--hairline)] bg-[var(--bg-raised)] p-5"
         >
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-[var(--ink-secondary)]">
-                Category
-              </label>
-=======
-        <form onSubmit={handleSubmit} className="space-y-3 border-b border-[var(--hairline)] bg-[var(--bg-page)] p-4">
           <p className="text-[12px] leading-relaxed text-[var(--ink-muted)]">
             Complaints are logged as pending review and the dossier is
             re-scored immediately; duplicates are rejected and a single
@@ -271,20 +250,16 @@ export function ComplaintSection({ organization }: { organization: OrganizationR
           </p>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="complaint-category" className="mb-1 block text-[12px] font-medium">Category</label>
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
+              <label htmlFor="complaint-category" className="mb-1 block text-[11px] font-medium text-[var(--ink-secondary)]">
+                Category
+              </label>
               <select
                 id="complaint-category"
                 value={category}
-<<<<<<< HEAD
                 onChange={(e) =>
                   setCategory(e.target.value as ComplaintCategory)
                 }
                 className="input py-1.5 text-[12px]"
-=======
-                onChange={(e) => setCategory(e.target.value as ComplaintCategory)}
-                className="nb-input nb-input-sm"
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
               >
                 {CATEGORIES.map((c) => (
                   <option key={c.value} value={c.value}>
@@ -294,25 +269,16 @@ export function ComplaintSection({ organization }: { organization: OrganizationR
               </select>
             </div>
             <div>
-<<<<<<< HEAD
-              <label className="mb-1 block text-[11px] font-medium text-[var(--ink-secondary)]">
+              <label htmlFor="complaint-severity" className="mb-1 block text-[11px] font-medium text-[var(--ink-secondary)]">
                 Severity
               </label>
-=======
-              <label htmlFor="complaint-severity" className="mb-1 block text-[12px] font-medium">Severity</label>
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
               <select
                 id="complaint-severity"
                 value={severity}
-<<<<<<< HEAD
                 onChange={(e) =>
                   setSeverity(e.target.value as ComplaintSeverity)
                 }
                 className="input py-1.5 text-[12px]"
-=======
-                onChange={(e) => setSeverity(e.target.value as ComplaintSeverity)}
-                className="nb-input nb-input-sm"
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
               >
                 <option value="LOW">Low</option>
                 <option value="MEDIUM">Medium</option>
@@ -323,36 +289,28 @@ export function ComplaintSection({ organization }: { organization: OrganizationR
           </div>
 
           <div>
-<<<<<<< HEAD
-            <label className="mb-1 block text-[11px] font-medium text-[var(--ink-secondary)]">
+            <label htmlFor="complaint-role" className="mb-1 block text-[11px] font-medium text-[var(--ink-secondary)]">
               Reporter role
             </label>
-=======
-            <label htmlFor="complaint-role" className="mb-1 block text-[12px] font-medium">Your role</label>
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
             <input
               id="complaint-role"
               required
               value={reporterRole}
               onChange={(e) => setReporterRole(e.target.value)}
-<<<<<<< HEAD
               placeholder="Summer 2026 Applicant"
               className="input py-1.5 text-[12px]"
-=======
-              placeholder="e.g. Summer 2026 Applicant"
-              className="nb-input nb-input-sm"
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
             />
           </div>
 
           <div>
-<<<<<<< HEAD
-            <label className="mb-1 block text-[11px] font-medium text-[var(--ink-secondary)]">
+            <label htmlFor="complaint-summary" className="mb-1 block text-[11px] font-medium text-[var(--ink-secondary)]">
               Summary
             </label>
             <textarea
+              id="complaint-summary"
               required
               rows={3}
+              minLength={10}
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
               placeholder="Describe the incident or discrepancy"
@@ -361,24 +319,9 @@ export function ComplaintSection({ organization }: { organization: OrganizationR
           </div>
 
           {error && (
-            <p className="text-[12px] text-[var(--negative)]">{error}</p>
+            <p role="alert" className="text-[12px] text-[var(--negative)]">{error}</p>
           )}
 
-=======
-            <label htmlFor="complaint-summary" className="mb-1 block text-[12px] font-medium">Evidence summary</label>
-            <textarea
-              id="complaint-summary"
-              required
-              rows={3}
-              minLength={10}
-              value={summary}
-              onChange={(e) => setSummary(e.target.value)}
-              placeholder="Describe the incident with specific details"
-              className="nb-input nb-input-sm"
-            />
-          </div>
-          {error && <p role="alert" className="text-[12px] text-[#dc2626]">{error}</p>}
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
           <div className="flex justify-end">
             <button
               type="submit"
@@ -398,16 +341,9 @@ export function ComplaintSection({ organization }: { organization: OrganizationR
           </p>
         ) : (
           complaints.map((c) => (
-<<<<<<< HEAD
-            <div key={c.id} className="px-6 py-4">
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="text-[12px] font-semibold text-[var(--ink-primary)]">
-                  {CATEGORIES.find((x) => x.value === c.category)?.label ??
-                    c.category}
-=======
             <article
               key={c.id}
-              className={`border-l-4 px-5 py-4 ${SEVERITY_TAB[c.severity]}`}
+              className={`border-l-4 px-6 py-4 ${SEVERITY_TAB[c.severity]}`}
             >
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <span className="text-[13px] font-semibold">
@@ -415,7 +351,6 @@ export function ComplaintSection({ organization }: { organization: OrganizationR
                     #C-{c.id}
                   </span>
                   {CATEGORY_LABELS[c.category] ?? c.category}
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
                 </span>
                 <span
                   className={`font-mono rounded border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${SEVERITY_STYLE[c.severity]}`}
@@ -423,21 +358,11 @@ export function ComplaintSection({ organization }: { organization: OrganizationR
                   {c.severity}
                 </span>
               </div>
-<<<<<<< HEAD
-              <p className="text-[12px] leading-relaxed text-[var(--ink-secondary)]">
-                {c.summary}
-              </p>
-              <p className="font-mono mt-1.5 text-[11px] text-[var(--ink-muted)]">
-                {c.reporterRole}
-              </p>
-            </div>
-=======
               <p className="text-[13px] leading-relaxed text-[var(--ink-secondary)]">{c.summary}</p>
               <p className="font-mono-tabular mt-2 text-[11px] text-[var(--ink-muted)]">
                 {c.reporterRole} · {formatDate(c.createdAt)}
               </p>
             </article>
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
           ))
         )}
       </div>

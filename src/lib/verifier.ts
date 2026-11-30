@@ -126,38 +126,100 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(value)));
 }
 
+function isPrivateIp(ip: string): boolean {
+  if (net.isIPv4(ip)) {
+    const [a, b] = ip.split(".").map(Number);
+    return (
+      a === 10 ||
+      a === 127 ||
+      a === 0 ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 169 && b === 254)
+    );
+  }
+  const lower = ip.toLowerCase();
+  return (
+    lower === "::1" ||
+    lower.startsWith("fe8") ||
+    lower.startsWith("fe9") ||
+    lower.startsWith("fea") ||
+    lower.startsWith("feb") ||
+    lower.startsWith("fc") ||
+    lower.startsWith("fd")
+  );
+}
+
+async function hostResolvesToPrivate(hostname: string): Promise<boolean> {
+  try {
+    const addrs = await dns.lookup(hostname, { all: true });
+    return addrs.some((a) => isPrivateIp(a.address));
+  } catch {
+    return false; // unresolvable host: the fetch below will fail anyway
+  }
+}
+
+/** Validate a URL for probing: http(s) only, no localhost/private/link-local
+ *  hosts. Returns the normalized URL or null. Exported for pages that render
+ *  external links (they must not link to javascript:/internal URLs either). */
+export function safeHttpUrl(raw: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(raw.trim());
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+  const host = url.hostname.toLowerCase();
+  if (host === "localhost" || host.endsWith(".localhost")) return null;
+  if (net.isIP(host) && isPrivateIp(host)) return null;
+  return url.href;
+}
+
 export async function probeWebsiteSignals(websiteUrl: string): Promise<{
   hasSsl: boolean;
   liveHttpStatus: number | null;
   reachable: boolean;
 }> {
-  const safe = safeHttpUrl(websiteUrl);
-  if (!safe) {
-    return { hasSsl: false, liveHttpStatus: null, reachable: false };
-  }
-
-  const hasSsl = normalized.startsWith("https://");
-  try {
+  const unreachable = { hasSsl: false, liveHttpStatus: null, reachable: false };
+  let current = safeHttpUrl(websiteUrl);
+  if (!current) return unreachable;
+  // Follow at most 3 redirects manually, re-validating every hop so an
+  // external URL cannot bounce the probe onto an internal service.
+  for (let hop = 0; hop <= 3; hop++) {
+    const url = new URL(current);
+    if (!net.isIP(url.hostname) && (await hostResolvesToPrivate(url.hostname))) {
+      return unreachable;
+    }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3500);
-    const res = await fetch(normalized, {
-      method: "HEAD",
-      redirect: "follow",
-      signal: controller.signal,
-      headers: { "User-Agent": "Vouchline-Verifier/1.0" },
-    });
-    // Only credit HTTPS when the fetch itself succeeded over https.
-    const hasSsl = res.url.startsWith("https://");
-    return {
-      hasSsl,
-      liveHttpStatus: res.status,
-      reachable: res.status >= 200 && res.status < 400,
-    };
-  } catch {
-    return { hasSsl: false, liveHttpStatus: null, reachable: false };
-  } finally {
-    clearTimeout(timer);
+    try {
+      const res = await fetch(current, {
+        method: "GET",
+        redirect: "manual",
+        signal: controller.signal,
+        headers: { "User-Agent": "Vouchline-Verifier/1.0" },
+      });
+      const location = res.headers.get("location");
+      if (res.status >= 300 && res.status < 400 && location && hop < 3) {
+        const next = safeHttpUrl(new URL(location, current).href);
+        if (!next) return unreachable;
+        current = next;
+        continue;
+      }
+      // Only credit HTTPS when the fetch itself succeeded over https.
+      return {
+        hasSsl: current.startsWith("https://"),
+        liveHttpStatus: res.status,
+        reachable: res.status >= 200 && res.status < 400,
+      };
+    } catch {
+      return unreachable;
+    } finally {
+      clearTimeout(timer);
+    }
   }
+  return unreachable;
 }
 
 export function evaluateOrganization(
@@ -171,8 +233,10 @@ export function evaluateOrganization(
 
   // 1. Company Registration (max 25)
   let regPoints = 0;
-  const regNum = input.registrationNumber.trim();
-  const hasValidRegFormat = /^[A-Z0-9-]{6,25}$/i.test(regNum);
+  const regNum = (input.registrationNumber ?? "").trim();
+  const hasValidRegFormat =
+    /^[A-Z0-9-]{6,25}$/i.test(regNum) &&
+    !PLACEHOLDER_REG_NUMS.has(regNum.toUpperCase());
 
   if (input.registrationStatus === "ACTIVE" && hasValidRegFormat) {
     regPoints += 16;
@@ -180,7 +244,11 @@ export function evaluateOrganization(
       `Active corporate registration (${regNum}) in ${input.jurisdiction || "registry"}`
     );
   } else if (input.registrationStatus === "PENDING") {
-    regPoints += 8;
+    if (hasValidRegFormat) {
+      regPoints += 8;
+    } else {
+      redFlags.push("Registration pending but no valid registration number provided");
+    }
   } else if (input.registrationStatus === "STRUCK_OFF") {
     hasCriticalFlag = true;
     redFlags.push("Corporate registration is struck off or dissolved");
@@ -207,12 +275,12 @@ export function evaluateOrganization(
       ? currentYear - input.incorporationYear
       : null;
 
-  if (companyAge !== null && companyAge >= 2) {
+  if (ageEligible && companyAge !== null && companyAge >= 2) {
     regPoints += 9;
     positiveIndicators.push(
       `Incorporated ${companyAge} years ago (${input.incorporationYear})`
     );
-  } else if (companyAge !== null && companyAge >= 0) {
+  } else if (ageEligible && companyAge !== null && companyAge >= 0) {
     regPoints += 4;
     if (companyAge === 0) {
       redFlags.push("Entity incorporated within the current calendar year");
@@ -323,8 +391,11 @@ export function evaluateOrganization(
   }
 
   // 3. Internship Description Audit (max 25)
-  let descPoints = 12;
+  // Base 10 + positives (max 13) + duration 2 = 25 exactly, no silent clamp.
+  let descPoints = 10;
   const desc = `${input.internshipTitle} ${input.internshipDescription}`.trim();
+  const hasAcademicCredit =
+    /academic credit|course credit|credit-bearing/i.test(desc);
 
   for (const rule of DESCRIPTION_RED_FLAGS) {
     // The unpaid rule's own exception: academic credit disclosed.
@@ -406,9 +477,10 @@ export function evaluateOrganization(
   for (const [cat, count] of categoryCounts.entries()) {
     if (count >= 2) {
       redFlags.push(`Recurring complaint pattern: ${cat.replaceAll("_", " ").toLowerCase()} (${count} reports)`);
+      recurringExtra += 2;
     }
   }
-  complaintPoints -= recurringExtra;
+  complaintPoints -= Math.min(recurringExtra, 4);
 
   const complaintScore = clamp(complaintPoints, 0, PILLAR_WEIGHTS.complaints);
   signals.push({
@@ -443,7 +515,16 @@ export function evaluateOrganization(
     presencePoints += 5;
     positiveIndicators.push("Physical office address listed");
   }
-  if (input.linkedinUrl.trim().includes("linkedin.com/")) {
+  let hasLinkedInCompany = false;
+  try {
+    const li = new URL(input.linkedinUrl.trim());
+    hasLinkedInCompany =
+      (li.hostname === "linkedin.com" || li.hostname === "www.linkedin.com") &&
+      li.pathname.startsWith("/company/");
+  } catch {
+    hasLinkedInCompany = false;
+  }
+  if (hasLinkedInCompany) {
     presencePoints += 5;
     positiveIndicators.push("LinkedIn organization profile provided");
   }

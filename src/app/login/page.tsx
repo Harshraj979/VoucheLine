@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-<<<<<<< HEAD
-import { Shield, ArrowRight, CheckCircle2 } from "lucide-react";
+import { Shield, ArrowRight, CheckCircle2, Eye, EyeOff } from "lucide-react";
 
 const FEATURES = [
   "5-pillar verification scoring",
@@ -11,9 +10,6 @@ const FEATURES = [
   "Live website signal analysis",
   "Complaint log tracking",
 ];
-=======
-import { Eye, EyeOff, Shield } from "lucide-react";
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
 
 export default function LoginPage() {
   const router = useRouter();
@@ -44,19 +40,15 @@ export default function LoginPage() {
       router.push("/");
       router.refresh();
     } catch {
-<<<<<<< HEAD
-      setError("Network error while signing in");
-=======
       setError("Network error — check your connection");
     } finally {
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
       setLoading(false);
     }
   }
 
   return (
     <div className="flex min-h-screen">
-      {/* Left — dark brand panel */}
+      {/* Left — dark brand panel (Harsh) */}
       <div
         className="hidden lg:flex lg:w-[480px] lg:flex-col lg:justify-between lg:p-10"
         style={{ background: "#0f172a" }}
@@ -89,7 +81,6 @@ export default function LoginPage() {
             with confidence.
           </p>
 
-<<<<<<< HEAD
           <ul className="mt-8 space-y-3">
             {FEATURES.map((f) => (
               <li key={f} className="flex items-center gap-3">
@@ -111,61 +102,6 @@ export default function LoginPage() {
           © 2025 Vouchline. Internship Verification Registry.
         </p>
       </div>
-=======
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <div>
-              <label
-                htmlFor="email"
-                className="mb-1.5 block text-[13px] font-medium"
-              >
-                Email
-              </label>
-              <input
-                id="email"
-                type="email"
-                required
-                autoFocus
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@organization.com"
-                className="w-full rounded-lg border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-page)] px-3 py-2.5 text-[14px] outline-none focus:border-[var(--accent)]"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="password"
-                className="mb-1.5 block text-[13px] font-medium"
-              >
-                Password
-              </label>
-              <div className="relative">
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  required
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full rounded-lg border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-page)] px-3 py-2.5 pr-10 text-[14px] outline-none focus:border-[var(--accent)]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" strokeWidth={1.75} />
-                  ) : (
-                    <Eye className="h-4 w-4" strokeWidth={1.75} />
-                  )}
-                </button>
-              </div>
-            </div>
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
 
       {/* Right — form */}
       <div className="flex flex-1 items-center justify-center bg-[#f8fafc] px-6">
@@ -176,7 +112,6 @@ export default function LoginPage() {
               className="flex h-9 w-9 items-center justify-center rounded-lg"
               style={{ background: "#0f172a" }}
             >
-<<<<<<< HEAD
               <Shield className="h-5 w-5 text-white" strokeWidth={2} />
             </div>
             <span className="text-[18px] font-semibold text-[var(--ink-primary)]">
@@ -208,7 +143,7 @@ export default function LoginPage() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@vouchline.local"
+                  placeholder="you@organization.com"
                   className="input"
                 />
               </div>
@@ -220,16 +155,30 @@ export default function LoginPage() {
                 >
                   Password
                 </label>
-                <input
-                  id="password"
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
-                  className="input"
-                />
+                <div className="relative">
+                  <input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    className="input pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" strokeWidth={1.75} />
+                    ) : (
+                      <Eye className="h-4 w-4" strokeWidth={1.75} />
+                    )}
+                  </button>
+                </div>
               </div>
 
               {error && (
@@ -254,15 +203,6 @@ export default function LoginPage() {
               </button>
             </form>
           </div>
-
-          <p className="mt-6 text-center text-[12px] text-[var(--ink-muted)]">
-            Default: <span className="font-mono">admin@vouchline.local</span>
-          </p>
-=======
-              {loading ? "Signing in..." : "Sign in"}
-            </button>
-          </form>
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
         </div>
       </div>
     </div>

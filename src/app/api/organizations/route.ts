@@ -1,9 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-<<<<<<< HEAD
-import { createAndEvaluateOrganization, listOrganizations } from "@/lib/db";
-import { probeWebsiteSignals, safeHttpUrl } from "@/lib/verifier";
-import type { OrganizationInput, RegistrationStatus } from "@/lib/types";
-=======
 import { z } from "zod";
 import {
   createAndEvaluateOrganization,
@@ -41,13 +36,13 @@ const listQuerySchema = z.object({
 });
 
 const createOrgSchema = z.object({
-  name: z.string().trim().min(1).max(200),
+  name: z.string().trim().min(1).max(160),
   // Domain is derived server-side from websiteUrl; a supplied value must
   // match it exactly, otherwise the request is rejected (no silent override).
   domain: z.string().trim().toLowerCase().max(253).optional(),
   websiteUrl: httpUrl("websiteUrl must be a valid http(s) URL"),
-  registrationNumber: z.string().trim().max(100).nullable().optional(),
-  jurisdiction: z.string().trim().max(200).optional(),
+  registrationNumber: z.string().trim().max(40).nullable().optional(),
+  jurisdiction: z.string().trim().max(100).optional(),
   incorporationYear: z
     .number()
     .int()
@@ -59,12 +54,12 @@ const createOrgSchema = z.object({
     .enum(["ACTIVE", "PENDING", "UNVERIFIED", "STRUCK_OFF"])
     .optional()
     .default("UNVERIFIED"),
-  contactEmail: z.string().trim().email().max(254),
-  internshipTitle: z.string().trim().min(1).max(200),
+  contactEmail: z.string().trim().email().max(160),
+  internshipTitle: z.string().trim().min(1).max(160),
   internshipDescription: z.string().trim().min(10).max(5000),
-  stipendMonthly: z.string().trim().max(100).optional(),
+  stipendMonthly: z.string().trim().max(60).optional(),
   durationWeeks: z.number().int().min(1).max(104).nullable().optional(),
-  officeAddress: z.string().trim().max(500).optional(),
+  officeAddress: z.string().trim().max(240).optional(),
   linkedinUrl: z
     .string()
     .trim()
@@ -97,7 +92,6 @@ async function parseJson(request: NextRequest): Promise<unknown | null> {
     return null;
   }
 }
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
 
 export async function GET(request: NextRequest) {
   try {
@@ -133,15 +127,6 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-<<<<<<< HEAD
-    const body = (await request.json()) as Partial<OrganizationInput>;
-    const name = body.name?.trim().slice(0, 160) ?? "";
-    const internshipTitle = body.internshipTitle?.trim().slice(0, 160) ?? "";
-    const internshipDescription =
-      body.internshipDescription?.trim().slice(0, 8000) ?? "";
-
-    if (!name || !internshipTitle || !internshipDescription) {
-=======
     if (!(await requireAuth(request))) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
@@ -153,7 +138,19 @@ export async function POST(request: NextRequest) {
     if (body === null || typeof body !== "object" || Array.isArray(body)) {
       return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
     }
-    const parsed = createOrgSchema.safeParse(body);
+    // Harsh's side accepted bare domains (e.g. "acme.com") by prepending
+    // https:// before validating — keep that UX instead of 400ing them.
+    const normalizedBody: Record<string, unknown> = { ...body };
+    for (const key of ["websiteUrl", "linkedinUrl"] as const) {
+      const v = normalizedBody[key];
+      if (typeof v === "string") {
+        const t = v.trim();
+        if (t && !/^[a-z][a-z0-9+.-]*:\/\//i.test(t)) {
+          normalizedBody[key] = `https://${t}`;
+        }
+      }
+    }
+    const parsed = createOrgSchema.safeParse(normalizedBody);
     if (!parsed.success) {
       return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 });
     }
@@ -163,85 +160,17 @@ export async function POST(request: NextRequest) {
     const url = new URL(data.websiteUrl);
     const derivedDomain = url.hostname.replace(/^www\./, "").toLowerCase();
     if (data.domain && data.domain !== derivedDomain) {
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
       return NextResponse.json(
         { error: "domain does not match websiteUrl" },
         { status: 400 }
       );
     }
 
-<<<<<<< HEAD
-    const rawUrl = (body.websiteUrl ?? "").trim().slice(0, 300);
-    const normalizedUrl = rawUrl
-      ? safeHttpUrl(rawUrl.startsWith("http") ? rawUrl : `https://${rawUrl}`)
-      : "";
-
-    let domain = "";
-    if (normalizedUrl) {
-      try {
-        domain = new URL(normalizedUrl).hostname.replace(/^www\./, "");
-      } catch {
-        domain = "";
-      }
-    }
-
-    const probe = normalizedUrl
-      ? await probeWebsiteSignals(normalizedUrl)
-      : { hasSsl: false, liveHttpStatus: null, reachable: false };
-
-    const validStatuses: RegistrationStatus[] = [
-      "ACTIVE",
-      "PENDING",
-      "UNVERIFIED",
-      "STRUCK_OFF",
-    ];
-    const registrationStatus = validStatuses.includes(
-      body.registrationStatus as RegistrationStatus
-    )
-      ? (body.registrationStatus as RegistrationStatus)
-      : "UNVERIFIED";
-=======
     // Probe the site ourselves. Client-supplied hasSsl / domainAgeDays /
     // liveHttpStatus are ignored entirely — they are never read from the body.
     const probe = await probeWebsiteSignals(data.websiteUrl);
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
-
-    const currentYear = new Date().getFullYear();
-    const incorporationYear =
-      typeof body.incorporationYear === "number" &&
-      Number.isInteger(body.incorporationYear) &&
-      body.incorporationYear >= 1900 &&
-      body.incorporationYear <= currentYear
-        ? body.incorporationYear
-        : null;
-
-    const durationWeeks =
-      typeof body.durationWeeks === "number" &&
-      Number.isInteger(body.durationWeeks) &&
-      body.durationWeeks >= 1 &&
-      body.durationWeeks <= 104
-        ? body.durationWeeks
-        : null;
 
     const input: OrganizationInput = {
-<<<<<<< HEAD
-      name,
-      domain,
-      websiteUrl: normalizedUrl,
-      registrationNumber: (body.registrationNumber ?? "UNVERIFIED")
-        .trim()
-        .slice(0, 40),
-      jurisdiction: (body.jurisdiction ?? "Not Disclosed").trim().slice(0, 100),
-      incorporationYear,
-      registrationStatus,
-      contactEmail: (body.contactEmail ?? "").trim().slice(0, 160),
-      internshipTitle,
-      internshipDescription,
-      stipendMonthly: (body.stipendMonthly ?? "Undisclosed").trim().slice(0, 60),
-      durationWeeks,
-      officeAddress: (body.officeAddress ?? "").trim().slice(0, 240),
-      linkedinUrl: safeHttpUrl((body.linkedinUrl ?? "").trim().slice(0, 300)),
-=======
       name: data.name,
       domain: derivedDomain,
       websiteUrl: data.websiteUrl,
@@ -259,7 +188,6 @@ export async function POST(request: NextRequest) {
       durationWeeks: data.durationWeeks ?? null,
       officeAddress: (data.officeAddress ?? "").trim(),
       linkedinUrl: (data.linkedinUrl ?? "").trim(),
->>>>>>> 682e186bc7a2fddaabfb8ebf10985b9411758354
       hasSsl: probe.hasSsl,
       domainAgeDays: null,
       liveHttpStatus: probe.liveHttpStatus,

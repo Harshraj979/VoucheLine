@@ -15,14 +15,14 @@ export function NewOrgForm() {
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [registrationNumber, setRegistrationNumber] = useState("");
   const [jurisdiction, setJurisdiction] = useState("");
-  const [incorporationYear, setIncorporationYear] = useState("2021");
+  const [incorporationYear, setIncorporationYear] = useState("");
   const [registrationStatus, setRegistrationStatus] =
     useState<RegistrationStatus>("ACTIVE");
   const [contactEmail, setContactEmail] = useState("");
   const [internshipTitle, setInternshipTitle] = useState("");
   const [internshipDescription, setInternshipDescription] = useState("");
   const [stipendMonthly, setStipendMonthly] = useState("");
-  const [durationWeeks, setDurationWeeks] = useState("12");
+  const [durationWeeks, setDurationWeeks] = useState("");
   const [officeAddress, setOfficeAddress] = useState("");
   const [linkedinUrl, setLinkedinUrl] = useState("");
 
@@ -113,11 +113,11 @@ export function NewOrgForm() {
             </div>
             <div className="grid grid-cols-1 gap-5 p-6 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="org-name" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
                   Organization name{" "}
                   <span style={{ color: "var(--negative)" }}>*</span>
                 </label>
-                <input
+                <input id="org-name"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -126,10 +126,10 @@ export function NewOrgForm() {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="website-url" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
                   Website URL
                 </label>
-                <input
+                <input id="website-url" type="url" required
                   value={websiteUrl}
                   onChange={(e) => setWebsiteUrl(e.target.value)}
                   placeholder="https://example.com"
@@ -137,10 +137,10 @@ export function NewOrgForm() {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="contact-email" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
                   Recruiter email
                 </label>
-                <input
+                <input id="contact-email"
                   type="email"
                   value={contactEmail}
                   onChange={(e) => setContactEmail(e.target.value)}
@@ -149,10 +149,10 @@ export function NewOrgForm() {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="registration-number" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
                   Registration ID
                 </label>
-                <input
+                <input id="registration-number"
                   value={registrationNumber}
                   onChange={(e) => setRegistrationNumber(e.target.value)}
                   placeholder="U72900KA2019PTC124812"
@@ -160,10 +160,10 @@ export function NewOrgForm() {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="jurisdiction" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
                   Jurisdiction
                 </label>
-                <input
+                <input id="jurisdiction"
                   value={jurisdiction}
                   onChange={(e) => setJurisdiction(e.target.value)}
                   placeholder="Delaware / MCA India / UK"
@@ -171,10 +171,10 @@ export function NewOrgForm() {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="registration-status" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
                   Registration status
                 </label>
-                <select
+                <select id="registration-status"
                   value={registrationStatus}
                   onChange={(e) =>
                     setRegistrationStatus(e.target.value as RegistrationStatus)
@@ -188,11 +188,13 @@ export function NewOrgForm() {
                 </select>
               </div>
               <div>
-                <label className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="incorporation-year" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
                   Incorporation year
                 </label>
-                <input
+                <input id="incorporation-year"
                   type="number"
+                  min={1900}
+                  max={new Date().getFullYear()}
                   value={incorporationYear}
                   onChange={(e) => setIncorporationYear(e.target.value)}
                   placeholder="2021"
@@ -200,10 +202,10 @@ export function NewOrgForm() {
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="office-address" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
                   Office address
                 </label>
-                <input
+                <input id="office-address"
                   value={officeAddress}
                   onChange={(e) => setOfficeAddress(e.target.value)}
                   placeholder="Street, city, postal code"
@@ -211,10 +213,10 @@ export function NewOrgForm() {
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="linkedin-url" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
                   LinkedIn company URL
                 </label>
-                <input
+                <input id="linkedin-url" type="url"
                   value={linkedinUrl}
                   onChange={(e) => setLinkedinUrl(e.target.value)}
                   placeholder="https://linkedin.com/company/..."
@@ -238,11 +240,11 @@ export function NewOrgForm() {
             </div>
             <div className="grid grid-cols-1 gap-5 p-6 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="internship-title" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
                   Role title{" "}
                   <span style={{ color: "var(--negative)" }}>*</span>
                 </label>
-                <input
+                <input id="internship-title"
                   required
                   value={internshipTitle}
                   onChange={(e) => setInternshipTitle(e.target.value)}
@@ -251,10 +253,10 @@ export function NewOrgForm() {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="stipend-monthly" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
                   Monthly stipend
                 </label>
-                <input
+                <input id="stipend-monthly"
                   value={stipendMonthly}
                   onChange={(e) => setStipendMonthly(e.target.value)}
                   placeholder="₹15,000 / mo or Unpaid"
@@ -262,11 +264,13 @@ export function NewOrgForm() {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="duration-weeks" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
                   Duration (weeks)
                 </label>
-                <input
+                <input id="duration-weeks"
                   type="number"
+                  min={1}
+                  max={52}
                   value={durationWeeks}
                   onChange={(e) => setDurationWeeks(e.target.value)}
                   placeholder="12"
@@ -274,11 +278,11 @@ export function NewOrgForm() {
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="internship-description" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
                   Role description{" "}
                   <span style={{ color: "var(--negative)" }}>*</span>
                 </label>
-                <textarea
+                <textarea id="internship-description"
                   required
                   rows={5}
                   value={internshipDescription}
