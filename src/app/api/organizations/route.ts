@@ -177,7 +177,7 @@ export async function POST(request: NextRequest) {
       registrationNumber:
         data.registrationNumber && data.registrationNumber.trim()
           ? data.registrationNumber.trim()
-          : null,
+          : "",
       jurisdiction: (data.jurisdiction ?? "Not Disclosed").trim() || "Not Disclosed",
       incorporationYear: data.incorporationYear ?? null,
       registrationStatus: data.registrationStatus,

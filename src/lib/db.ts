@@ -40,9 +40,10 @@ function slugify(name: string): string {
   );
 }
 
-function normalizeRegistrationNumber(value: string | null | undefined): string | null {
-  const trimmed = (value ?? "").trim();
-  return trimmed ? trimmed : null;
+function normalizeRegistrationNumber(value: string | null | undefined): string {
+  // The database stores this as a plain required string (no NULLs):
+  // an org with no registration number on record stores "".
+  return (value ?? "").trim();
 }
 
 type OrgWithCount = Prisma.OrganizationGetPayload<{
@@ -97,7 +98,9 @@ function mapOrg(
     complaintCount,
     evaluatedAt: row.evaluatedAt.toISOString(),
     createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
+    // The database has no updated_at column; fall back to createdAt so
+    // the record shape stays the same for the UI.
+    updatedAt: row.createdAt.toISOString(),
   };
 
   if (includeComplaints && "complaints" in row) {
@@ -106,7 +109,9 @@ function mapOrg(
       organizationId: c.organizationId,
       category: c.category as ComplaintCategory,
       severity: c.severity as ComplaintSeverity,
-      status: c.status as ComplaintStatus,
+      // The database has no complaint status column; every stored
+      // complaint reads back as PENDING.
+      status: "PENDING" as ComplaintStatus,
       summary: c.summary,
       reporterRole: c.reporterRole,
       createdAt: c.createdAt.toISOString(),
@@ -492,7 +497,7 @@ export async function addComplaintAndReevaluate(params: {
         organizationId: createdComplaint.organizationId,
         category: createdComplaint.category as ComplaintCategory,
         severity: createdComplaint.severity as ComplaintSeverity,
-        status: createdComplaint.status as ComplaintStatus,
+        status: "PENDING" as ComplaintStatus,
         summary: createdComplaint.summary,
         reporterRole: createdComplaint.reporterRole,
         createdAt: createdComplaint.createdAt.toISOString(),
