@@ -8,8 +8,12 @@
 //    status columns to enums with USING casts, keeping all data.
 //  - Already migrated: everything is a no-op.
 //
-// Run by `npm run dev`. Exits non-zero (so the dev server never starts
-// against a broken schema) if the migration itself fails.
+// Run by `npm run dev`. If the migration fails, the app still starts:
+// a failed migration never leaves the database half-changed (Prisma
+// runs each migration in a transaction), so starting Next is safe and
+// the registry simply keeps showing its "unavailable" message until
+// the database is migrated. The failure is printed loudly below so it
+// is not silently missed.
 import { execFileSync } from "node:child_process";
 
 const npx = process.platform === "win32" ? "npx.cmd" : "npx";
@@ -34,8 +38,11 @@ run(["migrate", "resolve", "--applied", "20261130190000_baseline"], true);
 
 if (!run(["migrate", "deploy"])) {
   console.error(
-    "\nDatabase migration failed — fix the error above, then run `npm run dev` again.\n" +
-      "Your data was not deleted: the migration converts columns in place and never drops tables."
+    "\n⚠️  DATABASE MIGRATION DID NOT APPLY — starting the app anyway.\n" +
+      "Your data was not deleted: the migration converts columns in place and never drops tables.\n" +
+      "The registry will still show 'Registry unavailable' until the migration succeeds.\n" +
+      "Copy the error printed above this message and send it to Muse so the migration can be fixed.\n"
   );
-  process.exit(1);
+  // Deliberately exit 0: a broken migration must never leave the
+  // developer with no dev server at all.
 }
