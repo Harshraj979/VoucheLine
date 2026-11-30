@@ -18,6 +18,8 @@ export type ComplaintCategory =
 
 export type ComplaintSeverity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
+export type ComplaintStatus = "PENDING" | "VERIFIED" | "REJECTED";
+
 export interface VerificationSignal {
   category:
     | "registration"
@@ -36,7 +38,8 @@ export interface OrganizationInput {
   name: string;
   domain: string;
   websiteUrl: string;
-  registrationNumber: string;
+  /** Null when no registration number was supplied — never the "UNVERIFIED" sentinel. */
+  registrationNumber: string | null;
   jurisdiction: string;
   incorporationYear: number | null;
   registrationStatus: RegistrationStatus;
@@ -57,6 +60,7 @@ export interface ComplaintRecord {
   organizationId: number;
   category: ComplaintCategory;
   severity: ComplaintSeverity;
+  status: ComplaintStatus;
   summary: string;
   reporterRole: string;
   createdAt: string;
@@ -82,4 +86,5 @@ export interface OrganizationRecord extends OrganizationInput, EvaluationResult 
   complaints?: ComplaintRecord[];
   evaluatedAt: string;
   createdAt: string;
+  updatedAt: string;
 }

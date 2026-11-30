@@ -7,9 +7,12 @@ declare global {
 }
 
 function createPrismaClient(): PrismaClient {
-  const connectionString =
-    process.env.DATABASE_URL ||
-    "postgresql://postgres:Harsh12345%40%23@localhost:5432/vouchline?schema=public";
+  // Fail fast: there is no hard-coded fallback connection string. The old
+  // fallback contained a real database password committed to the repo.
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error("DATABASE_URL is not set. Set it in .env — see .env.example.");
+  }
   const pool = new Pool({ connectionString });
   const adapter = new PrismaPg(pool);
   return new PrismaClient({

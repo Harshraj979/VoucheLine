@@ -14,6 +14,10 @@ export interface SeedOrg {
   }>;
 }
 
+// NOTE: domainAgeDays below are fixtures as of 2026-11-29 — they are the
+// seed-time age of each domain in days and will drift in meaning over time.
+// They exist only because no WHOIS/registration-date lookup is wired up yet;
+// do not treat them as live, verified domain ages.
 export const SEED_ORGANIZATIONS: SeedOrg[] = [
   {
     input: {
@@ -96,6 +100,7 @@ export const SEED_ORGANIZATIONS: SeedOrg[] = [
       name: "Veloce Growth Collective",
       domain: "velocegrowth.co",
       websiteUrl: "https://velocegrowth.co",
+      // Pending-format fixture (not a real registry number).
       registrationNumber: "PEND-2026-881",
       jurisdiction: "Unverified Registry",
       incorporationYear: 2025,
@@ -132,7 +137,9 @@ export const SEED_ORGANIZATIONS: SeedOrg[] = [
       name: "ApexCertify Tech Labs",
       domain: "apexcertify-labs.xyz",
       websiteUrl: "http://apexcertify-labs.xyz",
-      registrationNumber: "UNVERIFIED",
+      // Empty: no registration number on record — stored as NULL, never the
+      // literal "UNVERIFIED" sentinel (which used to pass the format check).
+      registrationNumber: "",
       jurisdiction: "Not Disclosed",
       incorporationYear: 2026,
       registrationStatus: "UNVERIFIED",

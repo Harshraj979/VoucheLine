@@ -6,62 +6,105 @@ datasource db {
   provider = "postgresql"
 }
 
+enum Verdict {
+  VERIFIED
+  CAUTION
+  FLAGGED
+}
+
+enum RegistrationStatus {
+  ACTIVE
+  PENDING
+  UNVERIFIED
+  STRUCK_OFF
+}
+
+enum ComplaintCategory {
+  UPFRONT_FEE
+  UNPAID_STIPEND
+  FAKE_OFFER
+  DATA_HARVESTING
+  CERTIFICATE_MILL
+  GHOSTING
+}
+
+enum ComplaintSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ComplaintStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
 model User {
   id           Int      @id @default(autoincrement())
   email        String   @unique
   passwordHash String   @map("password_hash")
   name         String
   createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at")
 
   @@map("users")
 }
 
 model Organization {
-  id                    Int         @id @default(autoincrement())
-  slug                  String      @unique
+  id                    Int                @id @default(autoincrement())
+  slug                  String             @unique
   name                  String
   domain                String
-  websiteUrl            String      @map("website_url")
-  registrationNumber    String      @map("registration_number")
+  websiteUrl            String             @map("website_url")
+  registrationNumber    String?            @map("registration_number")
   jurisdiction          String
-  incorporationYear     Int?        @map("incorporation_year")
-  registrationStatus    String      @map("registration_status")
-  contactEmail          String      @map("contact_email")
-  internshipTitle       String      @map("internship_title")
-  internshipDescription String      @map("internship_description")
-  stipendMonthly        String      @map("stipend_monthly")
-  durationWeeks         Int?        @map("duration_weeks")
-  officeAddress         String      @map("office_address")
-  linkedinUrl           String      @map("linkedin_url")
-  hasSsl                Boolean     @default(false) @map("has_ssl")
-  domainAgeDays         Int?        @map("domain_age_days")
-  liveHttpStatus        Int?        @map("live_http_status")
-  overallScore          Int         @map("overall_score")
-  verdict               String
-  registrationScore     Int         @map("registration_score")
-  websiteScore          Int         @map("website_score")
-  descriptionScore      Int         @map("description_score")
-  complaintScore        Int         @map("complaint_score")
-  presenceScore         Int         @map("presence_score")
+  incorporationYear     Int?               @map("incorporation_year")
+  registrationStatus    RegistrationStatus @map("registration_status")
+  contactEmail          String             @map("contact_email")
+  internshipTitle       String             @map("internship_title")
+  internshipDescription String             @map("internship_description")
+  stipendMonthly        String             @map("stipend_monthly")
+  durationWeeks         Int?               @map("duration_weeks")
+  officeAddress         String             @map("office_address")
+  linkedinUrl           String             @map("linkedin_url")
+  hasSsl                Boolean            @default(false) @map("has_ssl")
+  domainAgeDays         Int?               @map("domain_age_days")
+  liveHttpStatus        Int?               @map("live_http_status")
+  overallScore          Int                @map("overall_score")
+  verdict               Verdict
+  registrationScore     Int                @map("registration_score")
+  websiteScore          Int                @map("website_score")
+  descriptionScore      Int                @map("description_score")
+  complaintScore        Int                @map("complaint_score")
+  presenceScore         Int                @map("presence_score")
   signals               Json
-  redFlags              Json        @map("red_flags")
-  positiveIndicators    Json        @map("positive_indicators")
-  evaluatedAt           DateTime    @default(now()) @map("evaluated_at")
-  createdAt             DateTime    @default(now()) @map("created_at")
+  redFlags              Json               @map("red_flags")
+  positiveIndicators    Json               @map("positive_indicators")
+  evaluatedAt           DateTime           @default(now()) @map("evaluated_at")
+  createdAt             DateTime           @default(now()) @map("created_at")
+  updatedAt             DateTime           @default(now()) @updatedAt @map("updated_at")
   complaints            Complaint[]
 
+  @@unique([domain])
+  @@index([verdict])
+  @@index([evaluatedAt])
   @@map("organizations")
 }
 
 model Complaint {
-  id             Int          @id @default(autoincrement())
-  organizationId Int          @map("organization_id")
-  category       String
-  severity       String
+  id             Int               @id @default(autoincrement())
+  organizationId Int               @map("organization_id")
+  category       ComplaintCategory
+  severity       ComplaintSeverity
+  status         ComplaintStatus   @default(PENDING)
   summary        String
-  reporterRole   String       @map("reporter_role")
-  createdAt      DateTime     @default(now()) @map("created_at")
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  reporterRole   String            @map("reporter_role")
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @default(now()) @updatedAt @map("updated_at")
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
+  @@index([organizationId])
   @@map("complaints")
 }

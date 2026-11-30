@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { SEED_ORGANIZATIONS } from "./seed";
@@ -6,6 +7,7 @@ import type {
   ComplaintCategory,
   ComplaintRecord,
   ComplaintSeverity,
+  ComplaintStatus,
   OrganizationInput,
   OrganizationRecord,
   RegistrationStatus,
@@ -17,6 +19,18 @@ declare global {
   var __vouchlineSeedPromise: Promise<void> | undefined;
 }
 
+/** Errors carrying a machine-readable code so routes can map them (409 etc.). */
+export function codedError(code: string, message: string): Error {
+  const err = new Error(message) as Error & { code?: string };
+  err.code = code;
+  return err;
+}
+
+export function getErrorCode(err: unknown): string | undefined {
+  if (err instanceof Error) return (err as Error & { code?: string }).code;
+  return undefined;
+}
+
 function slugify(name: string): string {
   return (
     name
@@ -24,6 +38,11 @@ function slugify(name: string): string {
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/(^-|-$)/g, "") || `org-${Date.now()}`
   );
+}
+
+function normalizeRegistrationNumber(value: string | null | undefined): string | null {
+  const trimmed = (value ?? "").trim();
+  return trimmed ? trimmed : null;
 }
 
 type OrgWithCount = Prisma.OrganizationGetPayload<{
@@ -51,7 +70,7 @@ function mapOrg(
     name: row.name,
     domain: row.domain,
     websiteUrl: row.websiteUrl,
-    registrationNumber: row.registrationNumber,
+    registrationNumber: row.registrationNumber ?? null,
     jurisdiction: row.jurisdiction,
     incorporationYear: row.incorporationYear,
     registrationStatus: row.registrationStatus as RegistrationStatus,
@@ -78,6 +97,7 @@ function mapOrg(
     complaintCount,
     evaluatedAt: row.evaluatedAt.toISOString(),
     createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
   };
 
   if (includeComplaints && "complaints" in row) {
@@ -86,6 +106,7 @@ function mapOrg(
       organizationId: c.organizationId,
       category: c.category as ComplaintCategory,
       severity: c.severity as ComplaintSeverity,
+      status: c.status as ComplaintStatus,
       summary: c.summary,
       reporterRole: c.reporterRole,
       createdAt: c.createdAt.toISOString(),
@@ -95,54 +116,87 @@ function mapOrg(
   return record;
 }
 
-async function seedIfEmpty(): Promise<void> {
-  const count = await prisma.organization.count();
-  if (count > 0) return;
+function orgCreateData(
+  input: OrganizationInput,
+  evaluation: ReturnType<typeof evaluateOrganization>,
+  slug: string
+): Prisma.OrganizationCreateInput {
+  return {
+    slug,
+    name: input.name,
+    domain: input.domain.trim().toLowerCase(),
+    websiteUrl: input.websiteUrl,
+    registrationNumber: normalizeRegistrationNumber(input.registrationNumber),
+    jurisdiction: input.jurisdiction,
+    incorporationYear: input.incorporationYear,
+    registrationStatus: input.registrationStatus,
+    contactEmail: input.contactEmail,
+    internshipTitle: input.internshipTitle,
+    internshipDescription: input.internshipDescription,
+    stipendMonthly: input.stipendMonthly,
+    durationWeeks: input.durationWeeks,
+    officeAddress: input.officeAddress,
+    linkedinUrl: input.linkedinUrl,
+    hasSsl: Boolean(input.hasSsl),
+    domainAgeDays: input.domainAgeDays ?? null,
+    liveHttpStatus: input.liveHttpStatus ?? null,
+    overallScore: evaluation.overallScore,
+    verdict: evaluation.verdict,
+    registrationScore: evaluation.registrationScore,
+    websiteScore: evaluation.websiteScore,
+    descriptionScore: evaluation.descriptionScore,
+    complaintScore: evaluation.complaintScore,
+    presenceScore: evaluation.presenceScore,
+    signals: evaluation.signals as unknown as Prisma.InputJsonValue,
+    redFlags: evaluation.redFlags as unknown as Prisma.InputJsonValue,
+    positiveIndicators:
+      evaluation.positiveIndicators as unknown as Prisma.InputJsonValue,
+  };
+}
 
-  for (const item of SEED_ORGANIZATIONS) {
-    const evaluation = evaluateOrganization(item.input, item.complaints);
-    await prisma.organization.create({
-      data: {
-        slug: slugify(item.input.name),
-        name: item.input.name,
-        domain: item.input.domain,
-        websiteUrl: item.input.websiteUrl,
-        registrationNumber: item.input.registrationNumber,
-        jurisdiction: item.input.jurisdiction,
-        incorporationYear: item.input.incorporationYear,
-        registrationStatus: item.input.registrationStatus,
-        contactEmail: item.input.contactEmail,
-        internshipTitle: item.input.internshipTitle,
-        internshipDescription: item.input.internshipDescription,
-        stipendMonthly: item.input.stipendMonthly,
-        durationWeeks: item.input.durationWeeks,
-        officeAddress: item.input.officeAddress,
-        linkedinUrl: item.input.linkedinUrl,
-        hasSsl: Boolean(item.input.hasSsl),
-        domainAgeDays: item.input.domainAgeDays ?? null,
-        liveHttpStatus: item.input.liveHttpStatus ?? null,
-        overallScore: evaluation.overallScore,
-        verdict: evaluation.verdict,
-        registrationScore: evaluation.registrationScore,
-        websiteScore: evaluation.websiteScore,
-        descriptionScore: evaluation.descriptionScore,
-        complaintScore: evaluation.complaintScore,
-        presenceScore: evaluation.presenceScore,
-        signals: evaluation.signals as unknown as Prisma.InputJsonValue,
-        redFlags: evaluation.redFlags as unknown as Prisma.InputJsonValue,
-        positiveIndicators:
-          evaluation.positiveIndicators as unknown as Prisma.InputJsonValue,
-        complaints: {
-          create: item.complaints.map((c) => ({
-            category: c.category,
-            severity: c.severity,
-            summary: c.summary,
-            reporterRole: c.reporterRole,
-          })),
+function scoreUpdateData(evaluation: ReturnType<typeof evaluateOrganization>) {
+  return {
+    overallScore: evaluation.overallScore,
+    verdict: evaluation.verdict,
+    registrationScore: evaluation.registrationScore,
+    websiteScore: evaluation.websiteScore,
+    descriptionScore: evaluation.descriptionScore,
+    complaintScore: evaluation.complaintScore,
+    presenceScore: evaluation.presenceScore,
+    signals: evaluation.signals as unknown as Prisma.InputJsonValue,
+    redFlags: evaluation.redFlags as unknown as Prisma.InputJsonValue,
+    positiveIndicators:
+      evaluation.positiveIndicators as unknown as Prisma.InputJsonValue,
+    evaluatedAt: new Date(),
+  };
+}
+
+async function seedIfEmpty(): Promise<void> {
+  // One transaction + upsert on slug: a crash or a concurrent first request
+  // can no longer leave a permanently half-seeded registry.
+  await prisma.$transaction(async (tx) => {
+    const count = await tx.organization.count();
+    if (count > 0) return;
+
+    for (const item of SEED_ORGANIZATIONS) {
+      const evaluation = evaluateOrganization(item.input, item.complaints);
+      await tx.organization.upsert({
+        where: { slug: slugify(item.input.name) },
+        update: {},
+        create: {
+          ...orgCreateData(item.input, evaluation, slugify(item.input.name)),
+          complaints: {
+            create: item.complaints.map((c) => ({
+              category: c.category,
+              severity: c.severity,
+              summary: c.summary,
+              reporterRole: c.reporterRole,
+            })),
+          },
         },
-      },
-    });
-  }
+      });
+    }
+  });
 }
 
 export async function ensureDb(): Promise<typeof prisma> {
@@ -159,6 +213,8 @@ export async function ensureDb(): Promise<typeof prisma> {
 export async function listOrganizations(filters?: {
   query?: string;
   verdict?: string;
+  take?: number;
+  skip?: number;
 }): Promise<OrganizationRecord[]> {
   const client = await ensureDb();
   const where: Prisma.OrganizationWhereInput = {};
@@ -177,13 +233,19 @@ export async function listOrganizations(filters?: {
     filters?.verdict &&
     ["VERIFIED", "CAUTION", "FLAGGED"].includes(filters.verdict)
   ) {
-    where.verdict = filters.verdict;
+    where.verdict = filters.verdict as Verdict;
   }
+
+  // Bounded reads: default 50, max 100.
+  const take = Math.min(Math.max(filters?.take ?? 50, 1), 100);
+  const skip = Math.max(filters?.skip ?? 0, 0);
 
   const rows = await client.organization.findMany({
     where,
     include: { _count: { select: { complaints: true } } },
     orderBy: [{ evaluatedAt: "desc" }, { id: "desc" }],
+    take,
+    skip,
   });
 
   return rows.map((r) => mapOrg(r, false));
@@ -209,16 +271,66 @@ export async function createAndEvaluateOrganization(
   input: OrganizationInput
 ): Promise<OrganizationRecord> {
   const client = await ensureDb();
+  const domain = input.domain.trim().toLowerCase();
+
+  const existing = await client.organization.findFirst({ where: { domain } });
+  if (existing) {
+    throw codedError(
+      "DUPLICATE_DOMAIN",
+      "An organization with this domain already exists"
+    );
+  }
+
   const evaluation = evaluateOrganization(input, []);
-  const slug = `${slugify(input.name)}-${Date.now().toString(36).slice(-4)}`;
+  // Random suffix, not Date.now(): two orgs created in the same millisecond
+  // no longer collide on the unique slug.
+  const slug = `${slugify(input.name)}-${randomUUID().slice(0, 8)}`;
 
   const created = await client.organization.create({
+    data: orgCreateData(input, evaluation, slug),
+    include: { complaints: true },
+  });
+
+  return mapOrg(created, true);
+}
+
+export async function updateOrganizationAndReevaluate(
+  id: number,
+  input: OrganizationInput,
+  probe?: { hasSsl: boolean; liveHttpStatus: number | null }
+): Promise<OrganizationRecord | null> {
+  const client = await ensureDb();
+  const existing = await getOrganizationById(id);
+  if (!existing) return null;
+
+  const domain = input.domain.trim().toLowerCase();
+  if (domain !== existing.domain.toLowerCase()) {
+    const clash = await client.organization.findFirst({ where: { domain } });
+    if (clash) {
+      throw codedError(
+        "DUPLICATE_DOMAIN",
+        "An organization with this domain already exists"
+      );
+    }
+  }
+
+  const merged: OrganizationInput = {
+    ...existing,
+    ...input,
+    hasSsl: probe?.hasSsl ?? input.hasSsl ?? existing.hasSsl,
+    liveHttpStatus:
+      probe?.liveHttpStatus ?? input.liveHttpStatus ?? existing.liveHttpStatus,
+    domainAgeDays: input.domainAgeDays ?? existing.domainAgeDays,
+  };
+  const evaluation = evaluateOrganization(merged, existing.complaints ?? []);
+
+  const updated = await client.organization.update({
+    where: { id },
     data: {
-      slug,
       name: input.name,
-      domain: input.domain,
+      domain,
       websiteUrl: input.websiteUrl,
-      registrationNumber: input.registrationNumber,
+      registrationNumber: normalizeRegistrationNumber(input.registrationNumber),
       jurisdiction: input.jurisdiction,
       incorporationYear: input.incorporationYear,
       registrationStatus: input.registrationStatus,
@@ -229,25 +341,64 @@ export async function createAndEvaluateOrganization(
       durationWeeks: input.durationWeeks,
       officeAddress: input.officeAddress,
       linkedinUrl: input.linkedinUrl,
-      hasSsl: Boolean(input.hasSsl),
-      domainAgeDays: input.domainAgeDays ?? null,
-      liveHttpStatus: input.liveHttpStatus ?? null,
-      overallScore: evaluation.overallScore,
-      verdict: evaluation.verdict,
-      registrationScore: evaluation.registrationScore,
-      websiteScore: evaluation.websiteScore,
-      descriptionScore: evaluation.descriptionScore,
-      complaintScore: evaluation.complaintScore,
-      presenceScore: evaluation.presenceScore,
-      signals: evaluation.signals as unknown as Prisma.InputJsonValue,
-      redFlags: evaluation.redFlags as unknown as Prisma.InputJsonValue,
-      positiveIndicators:
-        evaluation.positiveIndicators as unknown as Prisma.InputJsonValue,
+      hasSsl: Boolean(merged.hasSsl),
+      domainAgeDays: merged.domainAgeDays ?? null,
+      liveHttpStatus: merged.liveHttpStatus ?? null,
+      ...scoreUpdateData(evaluation),
     },
-    include: { complaints: true },
+    include: {
+      complaints: {
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      },
+    },
   });
 
-  return mapOrg(created, true);
+  return mapOrg(updated, true);
+}
+
+export async function deleteOrganization(id: number): Promise<boolean> {
+  const client = await ensureDb();
+  const existing = await client.organization.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+  if (!existing) return false;
+  // Complaints are removed by the schema's onDelete: Cascade.
+  await client.organization.delete({ where: { id } });
+  return true;
+}
+
+export async function reevaluateOrganization(
+  id: number,
+  probe?: { hasSsl: boolean; liveHttpStatus: number | null }
+): Promise<OrganizationRecord | null> {
+  const client = await ensureDb();
+  const existing = await getOrganizationById(id);
+  if (!existing) return null;
+
+  const merged: OrganizationInput = {
+    ...existing,
+    ...(probe
+      ? { hasSsl: probe.hasSsl, liveHttpStatus: probe.liveHttpStatus }
+      : {}),
+  };
+  const evaluation = evaluateOrganization(merged, existing.complaints ?? []);
+
+  const updated = await client.organization.update({
+    where: { id },
+    data: {
+      hasSsl: Boolean(merged.hasSsl),
+      liveHttpStatus: merged.liveHttpStatus ?? null,
+      ...scoreUpdateData(evaluation),
+    },
+    include: {
+      complaints: {
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      },
+    },
+  });
+
+  return mapOrg(updated, true);
 }
 
 export async function addComplaintAndReevaluate(params: {
@@ -261,66 +412,92 @@ export async function addComplaintAndReevaluate(params: {
   organization: OrganizationRecord;
 } | null> {
   const client = await ensureDb();
-  const existing = await getOrganizationById(params.organizationId);
-  if (!existing) return null;
+  const normalizedSummary = params.summary.trim().replace(/\s+/g, " ");
+  const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
-  const createdComplaint = await client.complaint.create({
-    data: {
-      organizationId: params.organizationId,
-      category: params.category,
-      severity: params.severity,
-      summary: params.summary,
-      reporterRole: params.reporterRole,
-    },
-  });
-
-  const allComplaints = await client.complaint.findMany({
-    where: { organizationId: params.organizationId },
-    select: { category: true, severity: true, summary: true },
-  });
-
-  const evaluation = evaluateOrganization(
-    existing,
-    allComplaints.map((c) => ({
-      category: c.category as ComplaintCategory,
-      severity: c.severity as ComplaintSeverity,
-      summary: c.summary,
-    }))
-  );
-
-  const updated = await client.organization.update({
-    where: { id: params.organizationId },
-    data: {
-      overallScore: evaluation.overallScore,
-      verdict: evaluation.verdict,
-      registrationScore: evaluation.registrationScore,
-      websiteScore: evaluation.websiteScore,
-      descriptionScore: evaluation.descriptionScore,
-      complaintScore: evaluation.complaintScore,
-      presenceScore: evaluation.presenceScore,
-      signals: evaluation.signals as unknown as Prisma.InputJsonValue,
-      redFlags: evaluation.redFlags as unknown as Prisma.InputJsonValue,
-      positiveIndicators:
-        evaluation.positiveIndicators as unknown as Prisma.InputJsonValue,
-      evaluatedAt: new Date(),
-    },
-    include: {
-      complaints: {
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  // Atomic: create + re-read + re-score + update in one transaction, so two
+  // concurrent complaints cannot overwrite each other's deduction.
+  return client.$transaction(async (tx) => {
+    const existingRow = await tx.organization.findUnique({
+      where: { id: params.organizationId },
+      include: {
+        complaints: {
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        },
       },
-    },
-  });
+    });
+    if (!existingRow) return null;
+    const existing = mapOrg(existingRow, true);
 
-  return {
-    complaint: {
-      id: createdComplaint.id,
-      organizationId: createdComplaint.organizationId,
-      category: createdComplaint.category as ComplaintCategory,
-      severity: createdComplaint.severity as ComplaintSeverity,
-      summary: createdComplaint.summary,
-      reporterRole: createdComplaint.reporterRole,
-      createdAt: createdComplaint.createdAt.toISOString(),
-    },
-    organization: mapOrg(updated, true),
-  };
+    // Dedupe: an identical (category, severity, normalized summary) report
+    // for this org within 24h is a duplicate submission, not a new signal.
+    const recent = await tx.complaint.findMany({
+      where: {
+        organizationId: params.organizationId,
+        createdAt: { gte: since24h },
+      },
+      select: { category: true, severity: true, summary: true },
+    });
+    const isDuplicate = recent.some(
+      (c) =>
+        c.category === params.category &&
+        c.severity === params.severity &&
+        c.summary.trim().replace(/\s+/g, " ").toLowerCase() ===
+          normalizedSummary.toLowerCase()
+    );
+    if (isDuplicate) {
+      throw codedError(
+        "DUPLICATE_COMPLAINT",
+        "An identical complaint was already filed for this organization in the last 24 hours"
+      );
+    }
+
+    const createdComplaint = await tx.complaint.create({
+      data: {
+        organizationId: params.organizationId,
+        category: params.category,
+        severity: params.severity,
+        summary: normalizedSummary,
+        reporterRole: params.reporterRole,
+      },
+    });
+
+    const allComplaints = await tx.complaint.findMany({
+      where: { organizationId: params.organizationId },
+      select: { category: true, severity: true, summary: true },
+    });
+
+    const evaluation = evaluateOrganization(
+      existing,
+      allComplaints.map((c) => ({
+        category: c.category as ComplaintCategory,
+        severity: c.severity as ComplaintSeverity,
+        summary: c.summary,
+      }))
+    );
+
+    const updated = await tx.organization.update({
+      where: { id: params.organizationId },
+      data: scoreUpdateData(evaluation),
+      include: {
+        complaints: {
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        },
+      },
+    });
+
+    return {
+      complaint: {
+        id: createdComplaint.id,
+        organizationId: createdComplaint.organizationId,
+        category: createdComplaint.category as ComplaintCategory,
+        severity: createdComplaint.severity as ComplaintSeverity,
+        status: createdComplaint.status as ComplaintStatus,
+        summary: createdComplaint.summary,
+        reporterRole: createdComplaint.reporterRole,
+        createdAt: createdComplaint.createdAt.toISOString(),
+      },
+      organization: mapOrg(updated, true),
+    };
+  });
 }
