@@ -20,7 +20,7 @@ Built with **Next.js 15 (App Router)**, **React 19**, **Prisma ORM**, **PostgreS
 - **JWT Authentication & Route Protection**:
   - JWT session handling with `jose` (HS256, issuer/audience checked, 8h expiry), HttpOnly cookies.
   - Node.js middleware guarding registry and evaluation workflows, plus per-route auth checks.
-  - Passwords are hashed with salted scrypt (Node `crypto`); login is rate-limited and validated with Zod. There is no default password — see "First admin account" below.
+  - Passwords are hashed with salted scrypt (Node `crypto`); login and signup are rate-limited and validated with Zod. There is no admin account and no default password — anyone registers from the sign-up page.
 - **Neo-Brutalist Aesthetic & Clean UI**:
   - Warm neutral ramp (`#f7f4ee`), high-contrast borders (`#1f1b16`), vermilion accents (`#d9480f`).
   - Strict typographic pair: `Syne` for display, `Space Grotesk` for interface copy, and `IBM Plex Mono` for tabular metrics and registration identifiers.
@@ -77,12 +77,10 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-### First admin account
-There is no default admin account or password. To create the first admin, set these in `.env` before the first login attempt (password must be at least 12 characters):
-
-```env
-ADMIN_EMAIL="admin@example.com"
-ADMIN_PASSWORD="a-strong-password-at-least-12-chars"
-```
-
-The account is created once, when the users table is empty. Remove or unset these variables after the first admin exists.
+### Accounts
+There is no admin account, no admin role, and no default password. Anyone
+creates an account from the sign-up page (`/signup`) and signs in at
+`/login`. Every account is an equal user: any signed-in user can browse
+the registry, file complaints, and run evaluations. If you previously
+used the `ADMIN_EMAIL` / `ADMIN_PASSWORD` env bootstrap, delete those
+lines from `.env` — they no longer do anything.

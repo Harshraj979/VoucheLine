@@ -19,7 +19,7 @@ const PILLARS: { num: string; name: string; weight: string; checks: string }[] =
 ];
 
 export default async function NewOrgPage() {
-  let userName = "Admin";
+  let userName = "User";
   try {
     const cookieStore = await cookies();
     const token = cookieStore.get(COOKIE_NAME)?.value;

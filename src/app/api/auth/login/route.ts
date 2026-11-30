@@ -17,28 +17,6 @@ import {
   recordLoginFailure,
 } from "@/lib/rate-limit";
 
-/**
- * One-time admin bootstrap, env-only. If the users table is empty and the
- * deployer set ADMIN_EMAIL + ADMIN_PASSWORD (>= 12 chars), create that
- * admin with a salted scrypt hash. Otherwise no account is created — there
- * is no hard-coded default admin and no published default password.
- */
-async function bootstrapAdminFromEnv(): Promise<void> {
-  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  const password = process.env.ADMIN_PASSWORD;
-  if (!email || !password || password.length < 12) return;
-  if ((await prisma.user.count()) !== 0) return;
-  try {
-    await prisma.user.create({
-      data: { email, passwordHash: hashPassword(password), name: "Admin" },
-    });
-  } catch (err) {
-    // A concurrent bootstrap may have created the user first; proceed to
-    // the normal lookup instead of failing the login.
-    console.error("Admin bootstrap failed:", err);
-  }
-}
-
 function clientIp(req: NextRequest): string | null {
   const forwarded = req.headers.get("x-forwarded-for");
   return forwarded?.split(",")[0]?.trim() ?? null;
@@ -84,8 +62,8 @@ export async function POST(req: NextRequest) {
     }
     const { email, password } = parsed.data;
 
-    await bootstrapAdminFromEnv();
-
+    // No admin bootstrap: accounts are created only via /api/auth/signup.
+    // If no account exists yet, the user registers first.
     const user = await prisma.user.findUnique({ where: { email } });
     // Always run the (expensive) password check, even for unknown users,
     // so response timing does not leak whether an email exists.

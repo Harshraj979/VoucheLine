@@ -3,7 +3,14 @@ import { verifyToken, COOKIE_NAME } from "@/lib/auth";
 
 export const runtime = "nodejs";
 
-const PUBLIC = new Set(["/login", "/api/auth/login", "/api/auth/logout", "/api/health"]);
+const PUBLIC = new Set([
+  "/login",
+  "/signup",
+  "/api/auth/login",
+  "/api/auth/signup",
+  "/api/auth/logout",
+  "/api/health",
+]);
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;

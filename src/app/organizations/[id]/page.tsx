@@ -159,7 +159,7 @@ export default async function OrgDetailPage({
   const numericId = Number(id);
   if (!Number.isInteger(numericId) || numericId <= 0) notFound();
 
-  let userName = "Admin";
+  let userName = "User";
   try {
     const cookieStore = await cookies();
     const token = cookieStore.get(COOKIE_NAME)?.value;

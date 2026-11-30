@@ -27,7 +27,7 @@ export default async function RegistryPage({
 
   let organizations: OrganizationRecord[] = [];
   let dbError: string | null = null;
-  let userName = "Admin";
+  let userName = "User";
 
   try {
     const cookieStore = await cookies();
