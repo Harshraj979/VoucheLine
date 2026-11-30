@@ -2,20 +2,17 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
-import {
-  AlertCircle,
-  ArrowLeft,
-  CheckCircle2,
-  ExternalLink,
-  FileText,
-  Building2,
-} from "lucide-react";
+import { ArrowLeft, ExternalLink } from "lucide-react";
 import { getOrganizationById } from "@/lib/db";
 import { verifyToken, COOKIE_NAME } from "@/lib/auth";
 import { VerdictStamp } from "@/components/VerdictStamp";
 import { ComplaintSection, DossierActions } from "@/components/ComplaintSection";
 import { Sidebar } from "@/components/Sidebar";
 import type { VerificationSignal } from "@/lib/types";
+
+const FRAUNCES = {
+  fontFamily: "var(--font-fraunces), Georgia, 'Times New Roman', serif",
+} as const;
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
@@ -45,14 +42,6 @@ function safeHttpUrl(raw: string): string | null {
 
 export const dynamic = "force-dynamic";
 
-const SIGNAL_ICONS: Record<string, string> = {
-  registration: "M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z",
-  website: "M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418",
-  description: "M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504.504 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z",
-  complaints: "M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z",
-  presence: "M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Z",
-};
-
 const PILLAR_NUMBERS: Record<string, string> = {
   registration: "01",
   website: "02",
@@ -61,47 +50,50 @@ const PILLAR_NUMBERS: Record<string, string> = {
   presence: "05",
 };
 
-function SignalBar({ sig, index }: { sig: VerificationSignal; index: number }) {
+const STATUS_COLOR: Record<string, string> = {
+  pass: "var(--positive)",
+  warn: "var(--warn)",
+  fail: "var(--negative)",
+};
+
+function SignalRow({ sig, index }: { sig: VerificationSignal; index: number }) {
   const pct = Math.round((sig.points / sig.maxPoints) * 100);
-  const barColor = sig.status === "pass" ? "bg-[#1e3b2f]" : sig.status === "warn" ? "bg-[#8a6d3b]" : "bg-[#8c3a2b]";
-  const textColor = sig.status === "pass" ? "text-[#1e3b2f]" : sig.status === "warn" ? "text-[#8a6d3b]" : "text-[#8c3a2b]";
+  const color = STATUS_COLOR[sig.status] ?? "var(--ink-muted)";
   const statusWord = sig.status === "pass" ? "PASS" : sig.status === "warn" ? "WATCH" : "FAIL";
-  const path = SIGNAL_ICONS[sig.category];
   const num = PILLAR_NUMBERS[sig.category] ?? String(index + 1).padStart(2, "0");
 
   return (
-    <div className="rounded-xl border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-card)] p-4 transition-shadow hover:shadow-[3px_3px_0_var(--ink-primary)]">
-      <div className="mb-3 flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[var(--hairline)] bg-[var(--bg-raised)]">
-            <svg className="h-4 w-4 text-[var(--ink-secondary)]" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" d={path} />
-            </svg>
-          </div>
-          <span className="text-[13px] font-semibold">
-            <span className="font-mono-tabular mr-1.5 text-[11px] text-[var(--ink-muted)]">
-              {num} ·
-            </span>
-            {sig.label} — {sig.maxPoints} pts
+    <div className="py-4 first:pt-0 last:pb-0">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-[13px] font-semibold text-[var(--ink-primary)]">
+          <span className="font-mono-tabular mr-2 text-[11px] text-[var(--ink-muted)]">
+            {num}
           </span>
-        </div>
-        <span className={`font-mono-tabular text-[13px] font-semibold ${textColor}`}>
+          {sig.label}
+        </p>
+        <p
+          className="font-mono-tabular shrink-0 text-[11px] uppercase tracking-[0.08em]"
+          style={{ color }}
+        >
           {sig.points}/{sig.maxPoints} · {statusWord}
-        </span>
+        </p>
       </div>
-      <div className="mb-2 h-2 w-full overflow-hidden rounded-sm border border-[var(--hairline)] bg-[var(--bg-raised)]">
-        <div className={`h-full transition-[width] duration-500 ${barColor}`} style={{ width: `${pct}%` }} />
+      <div className="mt-2.5 h-[3px] w-full bg-[var(--bg-raised)]">
+        <div
+          className="h-full transition-[width] duration-500"
+          style={{ width: `${pct}%`, backgroundColor: color }}
+        />
       </div>
-      <p className="text-[12px] leading-relaxed text-[var(--ink-muted)]">{sig.detail}</p>
+      <p className="mt-2 text-[12px] leading-relaxed text-[var(--ink-muted)]">{sig.detail}</p>
     </div>
   );
 }
 
-/** Radial score gauge — thick verdict-coloured arc on an ink track. */
+/** Radial score gauge — thin verdict-coloured arc on a hairline track. */
 function ScoreGauge({ score, verdict }: { score: number; verdict: string }) {
   const color =
-    verdict === "VERIFIED" ? "#1e3b2f" :
-    verdict === "CAUTION" ? "#8a6d3b" : "#8c3a2b";
+    verdict === "VERIFIED" ? "var(--positive)" :
+    verdict === "CAUTION" ? "var(--warn)" : "var(--negative)";
   const r = 52;
   const c = 2 * Math.PI * r;
   const offset = c * (1 - Math.max(0, Math.min(100, score)) / 100);
@@ -109,15 +101,18 @@ function ScoreGauge({ score, verdict }: { score: number; verdict: string }) {
     <div className="flex flex-col items-center">
       <div className="relative h-[132px] w-[132px]">
         <svg width="132" height="132" viewBox="0 0 132 132" role="img" aria-label={`Score ${score} out of 100`}>
-          <circle cx="66" cy="66" r={r} fill="none" stroke="var(--bg-raised)" strokeWidth="10" />
+          <circle cx="66" cy="66" r={r} fill="none" stroke="var(--hairline)" strokeWidth="6" />
           <circle
-            cx="66" cy="66" r={r} fill="none" stroke={color} strokeWidth="10"
+            cx="66" cy="66" r={r} fill="none" stroke={color} strokeWidth="6"
             strokeLinecap="round" strokeDasharray={c} strokeDashoffset={offset}
             transform="rotate(-90 66 66)"
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="font-mono-tabular text-[40px] font-semibold leading-none" style={{ color }}>
+          <span
+            className="text-[40px] font-semibold leading-none"
+            style={{ ...FRAUNCES, letterSpacing: "-0.02em", color }}
+          >
             {score}
           </span>
           <span className="mt-1 text-[11px] text-[var(--ink-muted)]">out of 100</span>
@@ -187,18 +182,21 @@ export default async function OrgDetailPage({
         <Sidebar userName={userName} />
         <div className="content-area">
           <div className="page-content flex items-center justify-center">
-            <div className="nb-card max-w-md p-8 text-center shadow-[3px_3px_0_var(--ink-primary)]">
-              <p className="font-mono-tabular text-[12px] uppercase tracking-widest text-[var(--ink-muted)]">
+            <div className="max-w-md rounded-[10px] border border-[var(--hairline)] bg-[var(--bg-card)] p-8 text-center">
+              <p className="font-mono-tabular text-[11px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">
                 Dossier unavailable
               </p>
-              <h1 className="font-display mt-2 text-[24px] font-bold">
+              <h1
+                className="mt-2 text-[24px] font-semibold"
+                style={{ ...FRAUNCES, letterSpacing: "-0.02em" }}
+              >
                 We couldn&apos;t open this dossier
               </h1>
               <p className="mt-2 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
                 It may have been deleted, or the registry is temporarily
                 unreachable. Please try again in a moment.
               </p>
-              <Link href="/" className="nb-button-primary mt-5 inline-flex px-4 py-2 text-[13px] font-medium">
+              <Link href="/" className="btn-primary mt-5 inline-flex">
                 Back to registry
               </Link>
             </div>
@@ -208,10 +206,6 @@ export default async function OrgDetailPage({
     );
   }
 
-  const verdictBg =
-    org.verdict === "VERIFIED" ? "bg-[#e6ebe3] border-[#1e3b2f]" :
-    org.verdict === "CAUTION" ? "bg-[#f1ead6] border-[#8a6d3b]" :
-    "bg-[#f3e3dc] border-[#8c3a2b]";
   const hasRegNumber =
     Boolean(org.registrationNumber) && org.registrationNumber !== "UNVERIFIED";
   const registrationLine = [org.registrationStatus, org.jurisdiction]
@@ -219,13 +213,17 @@ export default async function OrgDetailPage({
     .join(" · ");
   const safeWebsite = safeHttpUrl(org.websiteUrl);
   const safeLinkedin = safeHttpUrl(org.linkedinUrl);
+  const facts = [
+    org.incorporationYear ? `Est. ${org.incorporationYear}` : null,
+    org.stipendMonthly || null,
+    org.durationWeeks ? `${org.durationWeeks} weeks` : null,
+  ].filter(Boolean);
 
   return (
     <div className="app-shell">
       <Sidebar userName={userName} />
 
       <div className="content-area">
-        {/* Top bar (Harsh): back link, org name, verdict stamp */}
         <header className="top-bar">
           <Link href="/" className="btn-ghost text-[13px]">
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2} />
@@ -241,66 +239,41 @@ export default async function OrgDetailPage({
         </header>
 
         <div className="page-content">
-          {/* Dossier hero — my gauge + rubber-stamp, Harsh's safe links */}
-          <div className={`relative mb-6 rounded-2xl border-[1.5px] p-6 sm:p-8 ${verdictBg}`}>
-            <div className="absolute -top-3 right-6 -rotate-2 rounded-lg border-[3px] border-double bg-[var(--bg-card)] px-3 py-1.5 shadow-[2px_2px_0_var(--ink-primary)]">
-              <VerdictStamp verdict={org.verdict} size="lg" />
-            </div>
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+          {/* Dossier hero — editorial: kicker, Fraunces name, thin gauge */}
+          <section className="border-b border-[var(--hairline)] pb-8">
+            <div className="flex flex-wrap items-start justify-between gap-6">
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  {hasRegNumber ? (
-                    <span className="font-mono-tabular inline-flex items-center rounded-md border border-[var(--hairline)] bg-[var(--bg-raised)] px-2.5 py-1 text-[11px] text-[var(--ink-secondary)]">
-                      {org.registrationNumber}
-                    </span>
-                  ) : (
-                    <span className="rounded-md border border-[var(--hairline)] bg-white/70 px-2 py-0.5 text-[12px] text-[var(--ink-muted)]">
-                      No registration number on record
-                    </span>
-                  )}
-                  <span className="text-[12px] text-[var(--ink-muted)]">
-                    {org.jurisdiction}
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <p className="font-mono-tabular text-[11px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+                    Dossier · {org.domain}
+                  </p>
+                  <VerdictStamp verdict={org.verdict} size="lg" />
                 </div>
                 <h1
-                  className="font-display mt-3 text-[24px] font-extrabold text-[var(--ink-primary)] lg:text-[32px]"
-                  style={{ letterSpacing: "-0.01em" }}
+                  className="mt-4 text-[32px] font-semibold leading-tight lg:text-[40px]"
+                  style={{ ...FRAUNCES, letterSpacing: "-0.02em" }}
                 >
                   {org.name}
                 </h1>
-                <p className="mt-1 text-[14px] text-[var(--ink-secondary)]">
+                <p className="mt-2 text-[14px] text-[var(--ink-secondary)]">
                   {org.internshipTitle}
                 </p>
-                <p className="font-mono-tabular mt-3 text-[12px] text-[var(--ink-muted)]">
+                <p className="font-mono-tabular mt-3 text-[11px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">
                   Evaluated {formatDate(org.evaluatedAt)} · Created {formatDate(org.createdAt)}
                 </p>
-
-                <div className="mt-5 flex flex-wrap gap-3 text-[13px]">
-                  {org.incorporationYear && (
-                    <span className="rounded-md border border-[var(--hairline)] bg-white/60 px-2.5 py-1 text-[var(--ink-secondary)]">
-                      Est. {org.incorporationYear}
-                    </span>
-                  )}
-                  {org.stipendMonthly && (
-                    <span className="font-mono-tabular rounded-md border border-[var(--hairline)] bg-white/60 px-2.5 py-1 text-[var(--ink-secondary)]">
-                      {org.stipendMonthly}
-                    </span>
-                  )}
-                  {org.durationWeeks && (
-                    <span className="rounded-md border border-[var(--hairline)] bg-white/60 px-2.5 py-1 text-[var(--ink-secondary)]">
-                      {org.durationWeeks} weeks
-                    </span>
-                  )}
-                </div>
-
+                {facts.length > 0 && (
+                  <p className="font-mono-tabular mt-3 text-[12px] text-[var(--ink-secondary)]">
+                    {facts.join(" · ")}
+                  </p>
+                )}
                 {(safeWebsite || safeLinkedin) && (
-                  <div className="mt-4 flex flex-wrap gap-3">
+                  <div className="mt-4 flex flex-wrap gap-5">
                     {safeWebsite && (
                       <a
                         href={safeWebsite}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-md border border-[var(--hairline)] bg-[var(--bg-raised)] px-3 py-1.5 text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--hairline)]"
+                        className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--accent)] hover:underline"
                       >
                         <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
                         Website
@@ -311,7 +284,7 @@ export default async function OrgDetailPage({
                         href={safeLinkedin}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-md border border-[var(--hairline)] bg-[var(--bg-raised)] px-3 py-1.5 text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--hairline)]"
+                        className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--accent)] hover:underline"
                       >
                         <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
                         LinkedIn
@@ -321,45 +294,46 @@ export default async function OrgDetailPage({
                 )}
               </div>
 
-              {/* Score gauge (mine) */}
-              <div className={`flex-shrink-0 rounded-xl border-[2px] p-6 ${verdictBg} shadow-[3px_3px_0_var(--ink-primary)]`}>
+              <div className="flex-shrink-0">
                 <ScoreGauge score={org.overallScore} verdict={org.verdict} />
                 <p className="font-mono-tabular mt-3 text-center text-[11px] text-[var(--ink-muted)]">
                   75+ Verified · 45–74 Caution · &lt;45 Flagged
                 </p>
               </div>
             </div>
-          </div>
+          </section>
 
           {/* Two-column layout */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12">
             {/* Left col */}
-            <div className="space-y-6 lg:col-span-7">
-              {/* Verification signals — numbered pillar cards (mine) */}
-              <div>
-                <h2 className="font-display mb-4 text-[18px] font-bold">Verification signals</h2>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <div className="space-y-10 lg:col-span-7">
+              {/* Verification signals — numbered list, hairline dividers */}
+              <section>
+                <h2
+                  className="mb-2 text-[20px] font-semibold"
+                  style={{ ...FRAUNCES, letterSpacing: "-0.02em" }}
+                >
+                  Verification signals
+                </h2>
+                <div className="divide-y divide-[var(--hairline)]">
                   {org.signals.map((sig, i) => (
-                    <SignalBar key={sig.category} sig={sig} index={i} />
+                    <SignalRow key={sig.category} sig={sig} index={i} />
                   ))}
                 </div>
-              </div>
+              </section>
 
-              {/* Red flags + positive indicators (Harsh's card) */}
+              {/* Red flags + positive indicators */}
               {(org.redFlags.length > 0 || org.positiveIndicators.length > 0) && (
-                <div className="card space-y-5 p-6">
+                <section className="space-y-8 border-t border-[var(--hairline)] pt-8">
                   {org.redFlags.length > 0 && (
                     <div>
-                      <h2 className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-[var(--negative)]">
-                        <AlertCircle className="h-4 w-4" strokeWidth={1.75} />
-                        Risk Indicators
+                      <h2 className="font-mono-tabular text-[11px] uppercase tracking-[0.08em] text-[var(--negative)]">
+                        Risk indicators
                       </h2>
-                      <ul className="space-y-2">
+                      <ul className="mt-3 space-y-2">
                         {org.redFlags.map((flag) => (
-                          <li
-                            key={flag}
-                            className="rounded-lg border border-[var(--negative-border)] bg-[var(--negative-bg)] px-3.5 py-2.5 text-[12px] text-[var(--negative)]"
-                          >
+                          <li key={flag} className="flex items-start gap-2.5 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+                            <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 bg-[var(--negative)]" />
                             {flag}
                           </li>
                         ))}
@@ -369,72 +343,62 @@ export default async function OrgDetailPage({
 
                   {org.positiveIndicators.length > 0 && (
                     <div>
-                      <h2 className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-[var(--positive)]">
-                        <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
-                        Legitimate Indicators
+                      <h2 className="font-mono-tabular text-[11px] uppercase tracking-[0.08em] text-[var(--positive)]">
+                        Legitimate indicators
                       </h2>
-                      <ul className="space-y-2">
+                      <ul className="mt-3 space-y-2">
                         {org.positiveIndicators.map((ind) => (
-                          <li
-                            key={ind}
-                            className="rounded-lg border border-[var(--positive-border)] bg-[var(--positive-bg)] px-3.5 py-2.5 text-[12px] text-[var(--positive)]"
-                          >
+                          <li key={ind} className="flex items-start gap-2.5 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+                            <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 bg-[var(--positive)]" />
                             {ind}
                           </li>
                         ))}
                       </ul>
                     </div>
                   )}
-                </div>
+                </section>
               )}
 
               {/* Role brief */}
-              <div className="card p-6">
-                <div className="mb-3 flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-[var(--ink-secondary)]" strokeWidth={1.5} />
-                  <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
-                    Audited Role Brief
-                  </h2>
-                </div>
-                <p className="text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+              <section className="border-t border-[var(--hairline)] pt-8">
+                <h2 className="font-mono-tabular text-[11px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+                  Audited role brief
+                </h2>
+                <p className="mt-3 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
                   {org.internshipDescription}
                 </p>
-              </div>
+              </section>
             </div>
 
             {/* Right col */}
-            <div className="space-y-6 lg:col-span-5">
-              {/* Entity record (Harsh's rows, mine's registration-line fix) */}
-              <div className="card overflow-hidden">
-                <div className="border-b border-[var(--hairline)] px-6 py-4">
-                  <div className="flex items-center gap-2">
-                    <Building2 className="h-4 w-4 text-[var(--ink-secondary)]" strokeWidth={1.5} />
-                    <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
-                      Entity Record
-                    </h2>
-                  </div>
-                </div>
-                <dl className="divide-y divide-[var(--hairline)]">
+            <div className="space-y-10 lg:col-span-5">
+              {/* Entity record */}
+              <section>
+                <h2 className="font-mono-tabular text-[11px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+                  Entity record
+                </h2>
+                <dl className="mt-2 divide-y divide-[var(--hairline)]">
                   {[
                     { label: "Domain", value: org.domain || "None", mono: true },
                     { label: "Recruiter email", value: org.contactEmail || "Not listed", mono: true },
                     { label: "Stipend", value: org.stipendMonthly || "Undisclosed", mono: true },
                     { label: "Duration", value: org.durationWeeks ? `${org.durationWeeks} weeks` : "Undisclosed", mono: true },
-                    { label: "Registration", value: registrationLine || "Not disclosed", mono: false },
+                    { label: "Registration", value: hasRegNumber ? org.registrationNumber : "No registration number on record", mono: true },
+                    { label: "Registration status", value: registrationLine || "Not disclosed", mono: false },
                     { label: "Office", value: org.officeAddress || "Not disclosed", mono: false },
                     { label: "SSL", value: org.hasSsl ? "HTTPS enabled" : "No HTTPS", mono: true },
                   ].map(({ label, value, mono }) => (
-                    <div key={label} className="flex items-start justify-between gap-4 px-6 py-3">
-                      <dt className="shrink-0 text-[12px] text-[var(--ink-muted)]">{label}</dt>
-                      <dd className={`text-right text-[12px] text-[var(--ink-primary)] ${mono ? "font-mono" : ""}`}>
+                    <div key={label} className="flex items-start justify-between gap-4 py-3">
+                      <dt className="font-mono-tabular shrink-0 text-[11px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">{label}</dt>
+                      <dd className={`text-right text-[13px] text-[var(--ink-primary)] ${mono ? "font-mono-tabular" : ""}`}>
                         {value}
                       </dd>
                     </div>
                   ))}
                 </dl>
-              </div>
+              </section>
 
-              {/* Dossier actions — re-evaluate / delete (mine) */}
+              {/* Dossier actions — re-evaluate / delete */}
               <DossierActions organizationId={org.id} name={org.name} />
 
               {/* Complaints */}

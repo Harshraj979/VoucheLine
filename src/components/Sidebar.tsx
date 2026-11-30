@@ -10,20 +10,30 @@ const NAV = [
   { href: "/organizations/new", label: "New Audit", icon: PlusCircle },
 ];
 
+const MONO_FONT = "var(--font-ibm-plex-mono), ui-monospace, monospace";
+
 export function Sidebar({ userName }: { userName: string }) {
   const path = usePathname();
 
   return (
     <aside className="sidebar">
       <div className="sidebar-logo">
-        <div className="sidebar-logo-mark">
-          <Shield className="h-4 w-4 text-[#1e3b2f]" strokeWidth={2} />
+        <div
+          className="sidebar-logo-mark"
+          style={{ background: "var(--ink-primary)", borderRadius: 6 }}
+        >
+          <Shield className="h-4 w-4 text-[var(--bg-page)]" strokeWidth={2} />
         </div>
         <span className="sidebar-logo-text">Vouchline</span>
       </div>
 
       <nav className="sidebar-nav" aria-label="Main navigation">
-        <span className="nav-label">Menu</span>
+        <span
+          className="nav-label"
+          style={{ fontFamily: MONO_FONT, fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase" }}
+        >
+          Menu
+        </span>
         {NAV.map(({ href, label, icon: Icon }) => {
           const active =
             href === "/"
@@ -46,13 +56,10 @@ export function Sidebar({ userName }: { userName: string }) {
 
       <div className="sidebar-footer">
         <div className="mb-3 flex items-center gap-2 px-2">
-          <div
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
-            style={{ background: "#c8b48a" }}
-          >
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--bg-raised)] text-[11px] font-semibold text-[var(--ink-secondary)]">
             {userName.charAt(0).toUpperCase()}
           </div>
-          <span className="truncate text-[12px] font-medium text-[#c3c9b4]">
+          <span className="truncate text-[12px] font-medium text-[var(--ink-secondary)]">
             {userName}
           </span>
         </div>

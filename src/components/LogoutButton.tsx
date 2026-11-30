@@ -35,16 +35,23 @@ export function LogoutButton({ name, compact = false }: LogoutButtonProps) {
 
   if (compact) {
     return (
-      <button
-        type="button"
-        onClick={handleLogout}
-        disabled={pending}
-        aria-busy={pending}
-        className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-[12px] font-medium text-[#c3c9b4] transition-colors hover:bg-white/5 hover:text-[#f5f0e6] disabled:opacity-55"
-      >
-        <LogOut className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-        {pending ? "Signing out…" : "Sign out"}
-      </button>
+      <div>
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={pending}
+          aria-busy={pending}
+          className="flex w-full items-center gap-2 px-2 py-2 text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink-primary)] disabled:opacity-40"
+        >
+          <LogOut className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+          {pending ? "Signing out…" : "Sign out"}
+        </button>
+        {error && (
+          <p role="alert" className="px-2 pt-1 text-[11px] text-[var(--negative)]">
+            {error}
+          </p>
+        )}
+      </div>
     );
   }
 
@@ -56,7 +63,7 @@ export function LogoutButton({ name, compact = false }: LogoutButtonProps) {
         </span>
       )}
       {error && (
-        <span role="alert" className="hidden text-[12px] text-[#8c3a2b] md:block">
+        <span role="alert" className="hidden text-[12px] text-[var(--negative)] md:block">
           {error}
         </span>
       )}
@@ -65,7 +72,7 @@ export function LogoutButton({ name, compact = false }: LogoutButtonProps) {
         onClick={handleLogout}
         disabled={pending}
         aria-busy={pending}
-        className="btn-ghost disabled:opacity-55"
+        className="btn-ghost disabled:opacity-40"
         title="Sign out"
       >
         <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} />

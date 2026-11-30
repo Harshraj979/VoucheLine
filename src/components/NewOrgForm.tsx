@@ -3,8 +3,19 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Building2, Briefcase } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type { OrganizationInput, RegistrationStatus } from "@/lib/types";
+
+const FRAUNCES = {
+  fontFamily: "var(--font-fraunces), Georgia, 'Times New Roman', serif",
+} as const;
+
+const LABEL_CLASS =
+  "font-mono-tabular mb-1.5 block text-[11px] uppercase tracking-[0.08em] text-[var(--ink-secondary)]";
+
+function RequiredMark() {
+  return <span style={{ color: "var(--negative)" }}>*</span>;
+}
 
 export function NewOrgForm() {
   const router = useRouter();
@@ -85,37 +96,30 @@ export function NewOrgForm() {
       </header>
 
       <div className="page-content" style={{ maxWidth: 800 }}>
-        <div className="mb-7">
-          <h1
-            className="text-[22px] font-semibold text-[var(--ink-primary)]"
-            style={{ letterSpacing: "-0.01em" }}
-          >
-            Evaluate organization
-          </h1>
-          <p className="mt-1.5 text-[13px] text-[var(--ink-muted)]">
-            Run a 5-pillar verification audit: corporate registration, website
-            signals, role quality, complaint history, and stipend disclosure.
-          </p>
-        </div>
+        <p className="font-mono-tabular text-[11px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+          New audit
+        </p>
+        <h1
+          className="mt-2 text-[32px] font-semibold leading-tight"
+          style={{ ...FRAUNCES, letterSpacing: "-0.02em" }}
+        >
+          Evaluate organization
+        </h1>
+        <p className="mt-2 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+          Run a 5-pillar verification audit: corporate registration, website
+          signals, role quality, complaint history, and stipend disclosure.
+        </p>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="mt-8">
           {/* Company identity */}
-          <div className="card overflow-hidden">
-            <div className="flex items-center gap-2.5 border-b border-[var(--hairline)] bg-[var(--bg-raised)] px-6 py-4">
-              <Building2
-                className="h-4 w-4"
-                style={{ color: "var(--accent)" }}
-                strokeWidth={1.75}
-              />
-              <h2 className="text-[13px] font-semibold text-[var(--ink-primary)]">
-                Company Identity
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 gap-5 p-6 sm:grid-cols-2">
+          <section className="border-t border-[var(--hairline)] pt-6">
+            <h2 className="font-mono-tabular text-[11px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+              Company identity
+            </h2>
+            <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <label htmlFor="org-name" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
-                  Organization name{" "}
-                  <span style={{ color: "var(--negative)" }}>*</span>
+                <label htmlFor="org-name" className={LABEL_CLASS}>
+                  Organization name <RequiredMark />
                 </label>
                 <input id="org-name"
                   required
@@ -126,7 +130,7 @@ export function NewOrgForm() {
                 />
               </div>
               <div>
-                <label htmlFor="website-url" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="website-url" className={LABEL_CLASS}>
                   Website URL
                 </label>
                 <input id="website-url" type="url" required
@@ -137,7 +141,7 @@ export function NewOrgForm() {
                 />
               </div>
               <div>
-                <label htmlFor="contact-email" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="contact-email" className={LABEL_CLASS}>
                   Recruiter email
                 </label>
                 <input id="contact-email"
@@ -149,18 +153,18 @@ export function NewOrgForm() {
                 />
               </div>
               <div>
-                <label htmlFor="registration-number" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="registration-number" className={LABEL_CLASS}>
                   Registration ID
                 </label>
                 <input id="registration-number"
                   value={registrationNumber}
                   onChange={(e) => setRegistrationNumber(e.target.value)}
                   placeholder="U72900KA2019PTC124812"
-                  className="input font-mono"
+                  className="input font-mono-tabular"
                 />
               </div>
               <div>
-                <label htmlFor="jurisdiction" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="jurisdiction" className={LABEL_CLASS}>
                   Jurisdiction
                 </label>
                 <input id="jurisdiction"
@@ -171,7 +175,7 @@ export function NewOrgForm() {
                 />
               </div>
               <div>
-                <label htmlFor="registration-status" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="registration-status" className={LABEL_CLASS}>
                   Registration status
                 </label>
                 <select id="registration-status"
@@ -188,7 +192,7 @@ export function NewOrgForm() {
                 </select>
               </div>
               <div>
-                <label htmlFor="incorporation-year" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="incorporation-year" className={LABEL_CLASS}>
                   Incorporation year
                 </label>
                 <input id="incorporation-year"
@@ -198,11 +202,11 @@ export function NewOrgForm() {
                   value={incorporationYear}
                   onChange={(e) => setIncorporationYear(e.target.value)}
                   placeholder="2021"
-                  className="input font-mono"
+                  className="input font-mono-tabular"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label htmlFor="office-address" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="office-address" className={LABEL_CLASS}>
                   Office address
                 </label>
                 <input id="office-address"
@@ -213,7 +217,7 @@ export function NewOrgForm() {
                 />
               </div>
               <div className="sm:col-span-2">
-                <label htmlFor="linkedin-url" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="linkedin-url" className={LABEL_CLASS}>
                   LinkedIn company URL
                 </label>
                 <input id="linkedin-url" type="url"
@@ -224,25 +228,17 @@ export function NewOrgForm() {
                 />
               </div>
             </div>
-          </div>
+          </section>
 
           {/* Internship role */}
-          <div className="card overflow-hidden">
-            <div className="flex items-center gap-2.5 border-b border-[var(--hairline)] bg-[var(--bg-raised)] px-6 py-4">
-              <Briefcase
-                className="h-4 w-4"
-                style={{ color: "var(--accent)" }}
-                strokeWidth={1.75}
-              />
-              <h2 className="text-[13px] font-semibold text-[var(--ink-primary)]">
-                Internship Role
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 gap-5 p-6 sm:grid-cols-2">
+          <section className="mt-8 border-t border-[var(--hairline)] pt-6">
+            <h2 className="font-mono-tabular text-[11px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+              Internship role
+            </h2>
+            <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <label htmlFor="internship-title" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
-                  Role title{" "}
-                  <span style={{ color: "var(--negative)" }}>*</span>
+                <label htmlFor="internship-title" className={LABEL_CLASS}>
+                  Role title <RequiredMark />
                 </label>
                 <input id="internship-title"
                   required
@@ -253,18 +249,18 @@ export function NewOrgForm() {
                 />
               </div>
               <div>
-                <label htmlFor="stipend-monthly" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="stipend-monthly" className={LABEL_CLASS}>
                   Monthly stipend
                 </label>
                 <input id="stipend-monthly"
                   value={stipendMonthly}
                   onChange={(e) => setStipendMonthly(e.target.value)}
                   placeholder="₹15,000 / mo or Unpaid"
-                  className="input font-mono"
+                  className="input font-mono-tabular"
                 />
               </div>
               <div>
-                <label htmlFor="duration-weeks" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                <label htmlFor="duration-weeks" className={LABEL_CLASS}>
                   Duration (weeks)
                 </label>
                 <input id="duration-weeks"
@@ -274,13 +270,12 @@ export function NewOrgForm() {
                   value={durationWeeks}
                   onChange={(e) => setDurationWeeks(e.target.value)}
                   placeholder="12"
-                  className="input font-mono"
+                  className="input font-mono-tabular"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label htmlFor="internship-description" className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
-                  Role description{" "}
-                  <span style={{ color: "var(--negative)" }}>*</span>
+                <label htmlFor="internship-description" className={LABEL_CLASS}>
+                  Role description <RequiredMark />
                 </label>
                 <textarea id="internship-description"
                   required
@@ -292,15 +287,15 @@ export function NewOrgForm() {
                 />
               </div>
             </div>
-          </div>
+          </section>
 
           {error && (
-            <div className="rounded-lg border border-[var(--negative-border)] bg-[var(--negative-bg)] px-4 py-3 text-[13px] text-[var(--negative)]">
+            <p role="alert" className="mt-6 text-[13px] text-[var(--negative)]">
               {error}
-            </div>
+            </p>
           )}
 
-          <div className="flex items-center justify-end gap-3 pb-4">
+          <div className="mt-8 flex items-center justify-end gap-4 border-t border-[var(--hairline)] pt-6 pb-4">
             <Link href="/" className="btn-ghost">
               Cancel
             </Link>

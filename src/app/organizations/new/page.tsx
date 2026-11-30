@@ -6,6 +6,10 @@ import { Sidebar } from "@/components/Sidebar";
 
 export const dynamic = "force-dynamic";
 
+const FRAUNCES = {
+  fontFamily: "var(--font-fraunces), Georgia, 'Times New Roman', serif",
+} as const;
+
 const PILLARS: { num: string; name: string; weight: string; checks: string }[] = [
   { num: "01", name: "Company registration", weight: "25 pts", checks: "Registry number format, active status, incorporation age." },
   { num: "02", name: "Website & domain signals", weight: "20 pts", checks: "HTTPS, corporate email match, domain age, live site." },
@@ -28,25 +32,30 @@ export default async function NewOrgPage() {
   return (
     <div className="app-shell" style={{ flexWrap: "wrap" }}>
       <Sidebar userName={userName} />
-      {/* How scoring works (my side) — stacked above the form. The
+      {/* How scoring works — stacked above the form. The
           app-shell is a row flex container, so this takes the first row
           (offset for the fixed sidebar) and NewOrgForm's own content-area
           takes the second. */}
       <section
         aria-label="How scoring works"
-        className="nb-card p-5 shadow-[2px_2px_0_var(--ink-primary)]"
-        style={{ marginLeft: 220, marginTop: 28, marginRight: 28, flex: "0 0 calc(100% - 248px)" }}
+        className="border-b border-[var(--hairline)] pb-8"
+        style={{ marginLeft: 248, marginTop: 28, marginRight: 28, flex: "0 0 calc(100% - 276px)" }}
       >
-        <h2 className="font-display text-[16px] font-bold">How scoring works</h2>
-        <p className="mt-1 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+        <h2
+          className="text-[20px] font-semibold"
+          style={{ ...FRAUNCES, letterSpacing: "-0.02em" }}
+        >
+          How scoring works
+        </h2>
+        <p className="mt-2 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
           Five pillars add up to 100 points.{" "}
           <span className="font-mono-tabular text-[12px]">
             75+ Verified · 45–74 Caution · below 45 Flagged
           </span>
         </p>
-        <ul className="mt-4 space-y-2">
+        <ul className="mt-5 divide-y divide-[var(--hairline)]">
           {PILLARS.map((p) => (
-            <li key={p.num} className="flex items-start gap-3 text-[13px]">
+            <li key={p.num} className="flex items-start gap-3 py-3 text-[13px] first:pt-0 last:pb-0">
               <span className="font-mono-tabular shrink-0 text-[12px] font-semibold text-[var(--accent)]">
                 {p.num}
               </span>
@@ -60,7 +69,7 @@ export default async function NewOrgPage() {
             </li>
           ))}
         </ul>
-        <p className="mt-4 text-[12px] text-[var(--ink-muted)]">
+        <p className="mt-5 text-[12px] leading-relaxed text-[var(--ink-muted)]">
           A single critical red flag (for example a struck-off registration
           or an upfront-fee demand) flags the organization regardless of
           its total. Full details:{" "}

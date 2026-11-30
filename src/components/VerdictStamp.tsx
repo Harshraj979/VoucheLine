@@ -1,66 +1,54 @@
-import { AlertTriangle, CheckCircle2, ShieldAlert, HelpCircle } from "lucide-react";
 import type { Verdict } from "@/lib/types";
+
+const VERDICT_CONFIG: Record<Verdict, { label: string; color: string }> = {
+  VERIFIED: { label: "Verified", color: "var(--positive)" },
+  CAUTION: { label: "Caution", color: "var(--warn)" },
+  FLAGGED: { label: "Flagged", color: "var(--negative)" },
+};
 
 interface VerdictStampProps {
   verdict: Verdict | string;
   size?: "sm" | "md" | "lg";
 }
 
-const VERDICT_CONFIG: Record<
-  Verdict,
-  {
-    label: string;
-    classes: string;
-    Icon: typeof CheckCircle2;
-  }
-> = {
-  VERIFIED: {
-    label: "Verified",
-    classes: "border-[#b9c4ae] bg-[#e6ebe3] text-[#1e3b2f]",
-    Icon: CheckCircle2,
-  },
-  CAUTION: {
-    label: "Caution",
-    classes: "border-[#dcc9a0] bg-[#f1ead6] text-[#8a6d3b]",
-    Icon: AlertTriangle,
-  },
-  FLAGGED: {
-    label: "Flagged",
-    classes: "border-[#d9afa2] bg-[#f3e3dc] text-[#8c3a2b]",
-    Icon: ShieldAlert,
-  },
-};
+const FRAUNCES = {
+  fontFamily: "var(--font-fraunces), Georgia, 'Times New Roman', serif",
+} as const;
 
-/** Defensive fallback: a corrupt/unknown verdict renders a neutral
- *  "Unrated" stamp instead of crashing on `cfg.Icon`. */
-const FALLBACK_CONFIG = {
-  label: "Unrated",
-  classes: "border-[var(--ink-muted)] bg-[var(--bg-raised)] text-[var(--ink-muted)]",
-  Icon: HelpCircle,
-};
-
+/**
+ * Editorial verdict: a Fraunces word with a small filled square dot in
+ * the verdict colour. Large size adds a thin hairline underline. Only
+ * the type size changes between sm and lg. An unknown verdict falls
+ * back to muted "Unrated" text instead of crashing.
+ */
 export function VerdictStamp({ verdict, size = "sm" }: VerdictStampProps) {
   const cfg =
     verdict in VERDICT_CONFIG
       ? VERDICT_CONFIG[verdict as Verdict]
-      : FALLBACK_CONFIG;
-  const Icon = cfg.Icon;
+      : null;
+  const color = cfg ? cfg.color : "var(--ink-muted)";
+  const label = cfg ? cfg.label : "Unrated";
+  const large = size === "lg";
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border font-medium ${cfg.classes} ${
-        size === "lg"
-          ? "px-4 py-2 text-[16px] tracking-wide uppercase"
-          : size === "md"
-            ? "px-3 py-1 text-[12px]"
-            : "px-2.5 py-0.5 text-[11px]"
+      className={`inline-flex items-center gap-2 ${
+        large ? "border-b border-[var(--hairline)] pb-1" : ""
       }`}
+      style={{ ...FRAUNCES, letterSpacing: "-0.02em", color }}
     >
-      <Icon
-        className={size === "lg" ? "h-5 w-5 shrink-0" : "h-3 w-3 shrink-0"}
-        strokeWidth={2}
+      <span
+        aria-hidden="true"
+        className={large ? "h-2.5 w-2.5 shrink-0" : "h-2 w-2 shrink-0"}
+        style={{ backgroundColor: color }}
       />
-      <span>{cfg.label}</span>
+      <span
+        className={
+          large ? "text-[20px] font-semibold leading-none" : "text-[13px] font-semibold leading-none"
+        }
+      >
+        {label}
+      </span>
     </span>
   );
 }
