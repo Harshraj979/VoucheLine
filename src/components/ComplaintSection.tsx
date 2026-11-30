@@ -28,17 +28,17 @@ const CATEGORIES: { value: ComplaintCategory; label: string }[] = (
 
 const SEVERITY_STYLE: Record<ComplaintSeverity, string> = {
   LOW: "border-[var(--hairline)] bg-[var(--bg-raised)] text-[var(--ink-muted)]",
-  MEDIUM: "border-[#fde68a] bg-[#fffbeb] text-[#d97706]",
-  HIGH: "border-[#fecaca] bg-[#fef2f2] text-[#dc2626]",
-  CRITICAL: "border-[#fca5a5] bg-[#fef2f2] text-[#991b1b] font-semibold",
+  MEDIUM: "border-[#dcc9a0] bg-[#f1ead6] text-[#8a6d3b]",
+  HIGH: "border-[#d9afa2] bg-[#f3e3dc] text-[#8c3a2b]",
+  CRITICAL: "border-[#d9afa2] bg-[#f3e3dc] text-[#6e2a20] font-semibold",
 };
 
 /** Severity as a coloured left-edge tab on the case-file row. */
 const SEVERITY_TAB: Record<ComplaintSeverity, string> = {
   LOW: "border-l-[var(--ink-muted)]",
-  MEDIUM: "border-l-[#b45309]",
-  HIGH: "border-l-[#dc2626]",
-  CRITICAL: "border-l-[#7f1d1d] bg-[#fef2f2]",
+  MEDIUM: "border-l-[#8a6d3b]",
+  HIGH: "border-l-[#8c3a2b]",
+  CRITICAL: "border-l-[#6e2a20] bg-[#f3e3dc]",
 };
 
 /**
@@ -109,13 +109,13 @@ export function DossierActions({ organizationId, name }: { organizationId: numbe
         remove this dossier entirely.
       </p>
       {confirmDelete && (
-        <p role="alert" className="mt-3 rounded-md border border-[#dc2626]/30 bg-[#fef2f2] px-3 py-2 text-[12px] text-[#dc2626]">
+        <p role="alert" className="mt-3 rounded-md border border-[#8c3a2b]/30 bg-[#f3e3dc] px-3 py-2 text-[12px] text-[#8c3a2b]">
           This will permanently delete the dossier for “{name}”. This cannot
           be undone.
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-3 rounded-md border border-[#dc2626]/30 bg-[#fef2f2] px-3 py-2 text-[12px] text-[#dc2626]">
+        <p role="alert" className="mt-3 rounded-md border border-[#8c3a2b]/30 bg-[#f3e3dc] px-3 py-2 text-[12px] text-[#8c3a2b]">
           {error}
         </p>
       )}
@@ -135,8 +135,8 @@ export function DossierActions({ organizationId, name }: { organizationId: numbe
           disabled={busy !== null}
           className={`inline-flex items-center gap-1.5 rounded-lg border-[1.5px] px-3 py-2 text-[13px] font-medium transition-colors disabled:opacity-55 ${
             confirmDelete
-              ? "border-[#dc2626] bg-[#dc2626] text-white"
-              : "border-[#dc2626] bg-[#fef2f2] text-[#dc2626] hover:bg-[#fee2e2]"
+              ? "border-[#8c3a2b] bg-[#8c3a2b] text-white"
+              : "border-[#8c3a2b] bg-[#f3e3dc] text-[#8c3a2b] hover:bg-[#fee2e2]"
           }`}
         >
           <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />

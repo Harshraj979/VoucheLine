@@ -40,7 +40,7 @@ export function LogoutButton({ name, compact = false }: LogoutButtonProps) {
         onClick={handleLogout}
         disabled={pending}
         aria-busy={pending}
-        className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-[12px] font-medium text-[#94a3b8] transition-colors hover:bg-white/5 hover:text-[#f1f5f9] disabled:opacity-55"
+        className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-[12px] font-medium text-[#c3c9b4] transition-colors hover:bg-white/5 hover:text-[#f5f0e6] disabled:opacity-55"
       >
         <LogOut className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
         {pending ? "Signing out…" : "Sign out"}
@@ -56,7 +56,7 @@ export function LogoutButton({ name, compact = false }: LogoutButtonProps) {
         </span>
       )}
       {error && (
-        <span role="alert" className="hidden text-[12px] text-[#dc2626] md:block">
+        <span role="alert" className="hidden text-[12px] text-[#8c3a2b] md:block">
           {error}
         </span>
       )}

@@ -57,10 +57,10 @@ export default async function RegistryPage({
     iconColor: string;
     verdict: "ALL" | Verdict;
   }[] = [
-    { label: "Total Audited", value: organizations.length, icon: LayoutGrid, iconBg: "#f0fdf4", iconColor: "#059669", verdict: "ALL" },
-    { label: "Verified", value: verified, icon: TrendingUp, iconBg: "#ecfdf5", iconColor: "#059669", verdict: "VERIFIED" },
-    { label: "Caution", value: caution, icon: AlertTriangle, iconBg: "#fffbeb", iconColor: "#d97706", verdict: "CAUTION" },
-    { label: "Flagged", value: flagged, icon: ShieldOff, iconBg: "#fef2f2", iconColor: "#dc2626", verdict: "FLAGGED" },
+    { label: "Total Audited", value: organizations.length, icon: LayoutGrid, iconBg: "#e6ebe3", iconColor: "#1e3b2f", verdict: "ALL" },
+    { label: "Verified", value: verified, icon: TrendingUp, iconBg: "#e6ebe3", iconColor: "#1e3b2f", verdict: "VERIFIED" },
+    { label: "Caution", value: caution, icon: AlertTriangle, iconBg: "#f1ead6", iconColor: "#8a6d3b", verdict: "CAUTION" },
+    { label: "Flagged", value: flagged, icon: ShieldOff, iconBg: "#f3e3dc", iconColor: "#8c3a2b", verdict: "FLAGGED" },
   ];
 
   return (

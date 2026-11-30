@@ -1,42 +1,41 @@
 @import "tailwindcss";
 
 :root {
-  /* Neo-brutalist palette (my side) — canonical for shared tokens. */
-  --bg-page: #f7f4ee;
-  --bg-card: #fdfbf7;
-  --bg-raised: #efe9df;
-  --ink-primary: #1f1b16;
-  --ink-secondary: #5e554a;
-  --ink-muted: #6b6156;
-  --hairline: rgba(31, 27, 22, 0.14);
-  --accent: #d9480f;
-  /* Vermilion tints (Harsh's --accent-hover/--accent-light re-tinted so
-     .btn-primary:hover matches the resolved vermilion accent). */
-  --accent-hover: #b93a0c;
-  --accent-light: #fdeee6;
-  --positive: #15803d;
-  --warn: #b45309;
-  --negative: #dc2626;
+  /* Palette: deep green #1E3B2F, sage #7F8C6A, tan #C8B48A, cream #F5F0E6.
+     Every other value below is a tint or shade of one of those four. */
+  --bg-page: #f5f0e6;
+  --bg-card: #fcfaf3;
+  --bg-raised: #ede7d6;
+  --ink-primary: #1e3b2f;
+  --ink-secondary: #55604f;
+  --ink-muted: #6f7a63;
+  --hairline: rgba(30, 59, 47, 0.16);
+  --accent: #1e3b2f;
+  --accent-hover: #152b21;
+  --accent-light: #f1ead6;
+  /* Verdicts, in the same earth family: deep green / dark tan / brick. */
+  --positive: #1e3b2f;
+  --warn: #8a6d3b;
+  --negative: #8c3a2b;
 
-  /* Harsh's unique tokens (no collision with the palette above). */
   /* Sidebar */
-  --sidebar-bg: #0f172a;
-  --sidebar-hover: rgba(255, 255, 255, 0.07);
-  --sidebar-active: rgba(13, 148, 136, 0.18);
-  --sidebar-active-border: #0d9488;
-  --sidebar-text: #94a3b8;
-  --sidebar-text-active: #f1f5f9;
+  --sidebar-bg: #1e3b2f;
+  --sidebar-hover: rgba(245, 240, 230, 0.08);
+  --sidebar-active: rgba(200, 180, 138, 0.2);
+  --sidebar-active-border: #c8b48a;
+  --sidebar-text: #c3c9b4;
+  --sidebar-text-active: #f5f0e6;
 
   /* Page / Content */
-  --bg-input: #f8fafc;
+  --bg-input: #fcfaf3;
 
   /* Semantic tints */
-  --positive-bg: #ecfdf5;
-  --positive-border: #a7f3d0;
-  --warn-bg: #fffbeb;
-  --warn-border: #fde68a;
-  --negative-bg: #fef2f2;
-  --negative-border: #fecaca;
+  --positive-bg: #e6ebe3;
+  --positive-border: #b9c4ae;
+  --warn-bg: #f1ead6;
+  --warn-border: #dcc9a0;
+  --negative-bg: #f3e3dc;
+  --negative-border: #d9afa2;
 }
 
 * {
@@ -86,7 +85,7 @@ body {
   color: #fdfbf7;
   border: 1.5px solid var(--ink-primary);
   border-radius: 8px;
-  box-shadow: 2px 2px 0 var(--accent);
+  box-shadow: 2px 2px 0 #7f8c6a;
   transition:
     transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
     background-color 140ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -165,7 +164,7 @@ body {
   justify-content: center;
   gap: 6px;
   background: var(--accent);
-  color: #ffffff;
+  color: #f5f0e6;
   border-radius: 8px;
   font-size: 14px;
   font-weight: 500;
@@ -245,7 +244,7 @@ body {
 .sidebar-logo-mark {
   width: 32px;
   height: 32px;
-  background: var(--accent);
+  background: #c8b48a;
   border-radius: 8px;
   display: flex;
   align-items: center;
@@ -256,7 +255,7 @@ body {
 .sidebar-logo-text {
   font-size: 15px;
   font-weight: 600;
-  color: #f1f5f9;
+  color: #f5f0e6;
   letter-spacing: -0.01em;
 }
 

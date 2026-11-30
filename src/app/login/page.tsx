@@ -51,13 +51,13 @@ export default function LoginPage() {
       {/* Left — dark brand panel (Harsh) */}
       <div
         className="hidden lg:flex lg:w-[480px] lg:flex-col lg:justify-between lg:p-10"
-        style={{ background: "#0f172a" }}
+        style={{ background: "#1e3b2f" }}
       >
         {/* Logo */}
         <div className="flex items-center gap-3">
           <div
             className="flex h-9 w-9 items-center justify-center rounded-lg"
-            style={{ background: "#0d9488" }}
+            style={{ background: "#c8b48a" }}
           >
             <Shield className="h-5 w-5 text-white" strokeWidth={2} />
           </div>
@@ -75,7 +75,7 @@ export default function LoginPage() {
             Trust before you<br />
             accept the offer.
           </h1>
-          <p className="mt-4 text-[15px] leading-relaxed" style={{ color: "#94a3b8" }}>
+          <p className="mt-4 text-[15px] leading-relaxed" style={{ color: "#c3c9b4" }}>
             Vouchline scores internship organizations across registration,
             website legitimacy, and historical complaints — so you can decide
             with confidence.
@@ -86,10 +86,10 @@ export default function LoginPage() {
               <li key={f} className="flex items-center gap-3">
                 <CheckCircle2
                   className="h-4 w-4 shrink-0"
-                  style={{ color: "#0d9488" }}
+                  style={{ color: "#c8b48a" }}
                   strokeWidth={2}
                 />
-                <span className="text-[14px]" style={{ color: "#cbd5e1" }}>
+                <span className="text-[14px]" style={{ color: "#e8e4d5" }}>
                   {f}
                 </span>
               </li>
@@ -98,19 +98,19 @@ export default function LoginPage() {
         </div>
 
         {/* Footer */}
-        <p className="text-[12px]" style={{ color: "#475569" }}>
+        <p className="text-[12px]" style={{ color: "#55604f" }}>
           © 2025 Vouchline. Internship Verification Registry.
         </p>
       </div>
 
       {/* Right — form */}
-      <div className="flex flex-1 items-center justify-center bg-[#f8fafc] px-6">
+      <div className="flex flex-1 items-center justify-center bg-[#f5f0e6] px-6">
         <div className="w-full max-w-sm">
           {/* Mobile logo */}
           <div className="mb-8 flex items-center gap-3 lg:hidden">
             <div
               className="flex h-9 w-9 items-center justify-center rounded-lg"
-              style={{ background: "#0f172a" }}
+              style={{ background: "#1e3b2f" }}
             >
               <Shield className="h-5 w-5 text-white" strokeWidth={2} />
             </div>

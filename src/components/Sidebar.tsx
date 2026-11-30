@@ -17,7 +17,7 @@ export function Sidebar({ userName }: { userName: string }) {
     <aside className="sidebar">
       <div className="sidebar-logo">
         <div className="sidebar-logo-mark">
-          <Shield className="h-4 w-4 text-white" strokeWidth={2} />
+          <Shield className="h-4 w-4 text-[#1e3b2f]" strokeWidth={2} />
         </div>
         <span className="sidebar-logo-text">Vouchline</span>
       </div>
@@ -48,11 +48,11 @@ export function Sidebar({ userName }: { userName: string }) {
         <div className="mb-3 flex items-center gap-2 px-2">
           <div
             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
-            style={{ background: "#0d9488" }}
+            style={{ background: "#c8b48a" }}
           >
             {userName.charAt(0).toUpperCase()}
           </div>
-          <span className="truncate text-[12px] font-medium text-[#94a3b8]">
+          <span className="truncate text-[12px] font-medium text-[#c3c9b4]">
             {userName}
           </span>
         </div>

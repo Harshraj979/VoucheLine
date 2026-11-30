@@ -182,11 +182,11 @@ export function RegistryClient({
                   : tab.charAt(0) + tab.slice(1).toLowerCase();
               const activeColor =
                 tab === "VERIFIED"
-                  ? "bg-[#ecfdf5] text-[#059669] border border-[#a7f3d0]"
+                  ? "bg-[#e6ebe3] text-[#1e3b2f] border border-[#b9c4ae]"
                   : tab === "CAUTION"
-                    ? "bg-[#fffbeb] text-[#d97706] border border-[#fde68a]"
+                    ? "bg-[#f1ead6] text-[#8a6d3b] border border-[#dcc9a0]"
                     : tab === "FLAGGED"
-                      ? "bg-[#fef2f2] text-[#dc2626] border border-[#fecaca]"
+                      ? "bg-[#f3e3dc] text-[#8c3a2b] border border-[#d9afa2]"
                       : "bg-[var(--accent)] text-white border border-transparent";
               return (
                 <button
@@ -299,8 +299,8 @@ export function RegistryClient({
                       <div className="h-1 w-10 overflow-hidden rounded-sm bg-[var(--bg-raised)]">
                         <div
                           className={`h-full ${
-                            org.verdict === "VERIFIED" ? "bg-[#15803d]" :
-                            org.verdict === "CAUTION" ? "bg-[#b45309]" : "bg-[#dc2626]"
+                            org.verdict === "VERIFIED" ? "bg-[#1e3b2f]" :
+                            org.verdict === "CAUTION" ? "bg-[#8a6d3b]" : "bg-[#8c3a2b]"
                           }`}
                           style={{ width: `${org.overallScore}%` }}
                         />

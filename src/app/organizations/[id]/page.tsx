@@ -63,8 +63,8 @@ const PILLAR_NUMBERS: Record<string, string> = {
 
 function SignalBar({ sig, index }: { sig: VerificationSignal; index: number }) {
   const pct = Math.round((sig.points / sig.maxPoints) * 100);
-  const barColor = sig.status === "pass" ? "bg-[#15803d]" : sig.status === "warn" ? "bg-[#b45309]" : "bg-[#dc2626]";
-  const textColor = sig.status === "pass" ? "text-[#15803d]" : sig.status === "warn" ? "text-[#b45309]" : "text-[#dc2626]";
+  const barColor = sig.status === "pass" ? "bg-[#1e3b2f]" : sig.status === "warn" ? "bg-[#8a6d3b]" : "bg-[#8c3a2b]";
+  const textColor = sig.status === "pass" ? "text-[#1e3b2f]" : sig.status === "warn" ? "text-[#8a6d3b]" : "text-[#8c3a2b]";
   const statusWord = sig.status === "pass" ? "PASS" : sig.status === "warn" ? "WATCH" : "FAIL";
   const path = SIGNAL_ICONS[sig.category];
   const num = PILLAR_NUMBERS[sig.category] ?? String(index + 1).padStart(2, "0");
@@ -100,8 +100,8 @@ function SignalBar({ sig, index }: { sig: VerificationSignal; index: number }) {
 /** Radial score gauge — thick verdict-coloured arc on an ink track. */
 function ScoreGauge({ score, verdict }: { score: number; verdict: string }) {
   const color =
-    verdict === "VERIFIED" ? "#15803d" :
-    verdict === "CAUTION" ? "#b45309" : "#dc2626";
+    verdict === "VERIFIED" ? "#1e3b2f" :
+    verdict === "CAUTION" ? "#8a6d3b" : "#8c3a2b";
   const r = 52;
   const c = 2 * Math.PI * r;
   const offset = c * (1 - Math.max(0, Math.min(100, score)) / 100);
@@ -209,9 +209,9 @@ export default async function OrgDetailPage({
   }
 
   const verdictBg =
-    org.verdict === "VERIFIED" ? "bg-[#f0fdf4] border-[#15803d]" :
-    org.verdict === "CAUTION" ? "bg-[#fffbeb] border-[#b45309]" :
-    "bg-[#fef2f2] border-[#dc2626]";
+    org.verdict === "VERIFIED" ? "bg-[#e6ebe3] border-[#1e3b2f]" :
+    org.verdict === "CAUTION" ? "bg-[#f1ead6] border-[#8a6d3b]" :
+    "bg-[#f3e3dc] border-[#8c3a2b]";
   const hasRegNumber =
     Boolean(org.registrationNumber) && org.registrationNumber !== "UNVERIFIED";
   const registrationLine = [org.registrationStatus, org.jurisdiction]

@@ -8,7 +8,7 @@ export default function NotFound() {
       <header className="sticky top-0 z-30 border-b-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-card)]">
         <div className="mx-auto flex h-14 max-w-[1400px] items-center justify-between px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-[6px] border-[1.5px] border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#fdfbf7]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-[6px] border-[1.5px] border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#f5f0e6]">
               <Shield className="h-4 w-4" strokeWidth={1.75} />
             </div>
             <span className="font-display text-[18px] font-extrabold tracking-tight">
@@ -29,7 +29,7 @@ export default function NotFound() {
           {/* Harsh's dark shield mark */}
           <div
             className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl"
-            style={{ background: "#0f172a" }}
+            style={{ background: "#1e3b2f" }}
           >
             <Shield className="h-6 w-6 text-white" strokeWidth={2} />
           </div>

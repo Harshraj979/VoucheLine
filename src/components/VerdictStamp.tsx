@@ -16,17 +16,17 @@ const VERDICT_CONFIG: Record<
 > = {
   VERIFIED: {
     label: "Verified",
-    classes: "border-[#a7f3d0] bg-[#ecfdf5] text-[#059669]",
+    classes: "border-[#b9c4ae] bg-[#e6ebe3] text-[#1e3b2f]",
     Icon: CheckCircle2,
   },
   CAUTION: {
     label: "Caution",
-    classes: "border-[#fde68a] bg-[#fffbeb] text-[#d97706]",
+    classes: "border-[#dcc9a0] bg-[#f1ead6] text-[#8a6d3b]",
     Icon: AlertTriangle,
   },
   FLAGGED: {
     label: "Flagged",
-    classes: "border-[#fecaca] bg-[#fef2f2] text-[#dc2626]",
+    classes: "border-[#d9afa2] bg-[#f3e3dc] text-[#8c3a2b]",
     Icon: ShieldAlert,
   },
 };

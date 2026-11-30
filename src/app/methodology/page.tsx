@@ -77,7 +77,7 @@ export default function MethodologyPage() {
       <header className="sticky top-0 z-30 border-b-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-card)]">
         <div className="mx-auto flex h-14 max-w-[1400px] items-center justify-between px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-[6px] border-[1.5px] border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#fdfbf7]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-[6px] border-[1.5px] border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[#f5f0e6]">
               <Shield className="h-4 w-4" strokeWidth={1.75} />
             </div>
             <span className="font-display text-[18px] font-extrabold tracking-tight">
@@ -86,7 +86,7 @@ export default function MethodologyPage() {
           </div>
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-raised)] px-3 py-1.5 text-[13px] font-medium hover:bg-[#e6dfd2]"
+            className="inline-flex items-center gap-1.5 rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-raised)] px-3 py-1.5 text-[13px] font-medium hover:bg-[#e9e4d3]"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
             Registry
@@ -112,9 +112,9 @@ export default function MethodologyPage() {
         {/* Verdict bands */}
         <section aria-label="Verdict bands" className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
           {[
-            { label: "Verified", range: "75–100", cls: "border-[#15803d] bg-[#f0fdf4] text-[#15803d]" },
-            { label: "Caution", range: "45–74", cls: "border-[#b45309] bg-[#fffbeb] text-[#b45309]" },
-            { label: "Flagged", range: "Below 45", cls: "border-[#dc2626] bg-[#fef2f2] text-[#dc2626]" },
+            { label: "Verified", range: "75–100", cls: "border-[#1e3b2f] bg-[#e6ebe3] text-[#1e3b2f]" },
+            { label: "Caution", range: "45–74", cls: "border-[#8a6d3b] bg-[#f1ead6] text-[#8a6d3b]" },
+            { label: "Flagged", range: "Below 45", cls: "border-[#8c3a2b] bg-[#f3e3dc] text-[#8c3a2b]" },
           ].map((b) => (
             <div key={b.label} className={`rounded-xl border-[1.5px] p-5 ${b.cls}`}>
               <p className="font-display text-[18px] font-bold">{b.label}</p>
