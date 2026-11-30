@@ -3,16 +3,24 @@ import type { NextRequest } from "next/server";
 import { SignJWT, jwtVerify } from "jose";
 
 // Fail fast: a hard-coded fallback secret would let anyone forge a session
-// (the old fallback was published in this public repo). The app must not
-// start without a real secret of at least 32 characters.
-const JWT_SECRET = process.env.JWT_SECRET;
-if (!JWT_SECRET || JWT_SECRET.length < 32) {
-  throw new Error(
-    "JWT_SECRET is not set or is too short (minimum 32 characters). " +
-      "Set it in .env — see .env.example."
-  );
+// (the old fallback was published in this public repo). A real secret of
+// at least 32 characters is required — but it is resolved lazily, on
+// first use, so that importing this module (e.g. during `next build`'s
+// page-data collection, or a production build with no secrets present)
+// does not fail. The first sign/verify without a valid secret throws.
+let cachedSecret: Uint8Array | null = null;
+function getSecret(): Uint8Array {
+  if (cachedSecret) return cachedSecret;
+  const JWT_SECRET = process.env.JWT_SECRET;
+  if (!JWT_SECRET || JWT_SECRET.length < 32) {
+    throw new Error(
+      "JWT_SECRET is not set or is too short (minimum 32 characters). " +
+        "Set it in .env — see .env.example."
+    );
+  }
+  cachedSecret = new TextEncoder().encode(JWT_SECRET);
+  return cachedSecret;
 }
-const SECRET = new TextEncoder().encode(JWT_SECRET);
 
 export const COOKIE_NAME = "vl_token";
 const EXPIRY = "8h";
@@ -37,11 +45,11 @@ export async function signToken(payload: { sub: string; email: string; name: str
     .setAudience(AUDIENCE)
     .setJti(randomUUID())
     .setExpirationTime(EXPIRY)
-    .sign(SECRET);
+    .sign(getSecret());
 }
 
 export async function verifyToken(token: string) {
-  const { payload } = await jwtVerify(token, SECRET, {
+  const { payload } = await jwtVerify(token, getSecret(), {
     algorithms: ["HS256"],
     issuer: ISSUER,
     audience: AUDIENCE,

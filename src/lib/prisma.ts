@@ -21,8 +21,28 @@ function createPrismaClient(): PrismaClient {
   });
 }
 
-export const prisma = globalThis.__vouchlinePrisma ?? createPrismaClient();
-
-if (process.env.NODE_ENV !== "production") {
-  globalThis.__vouchlinePrisma = prisma;
+function getClient(): PrismaClient {
+  if (!globalThis.__vouchlinePrisma) {
+    globalThis.__vouchlinePrisma = createPrismaClient();
+  }
+  return globalThis.__vouchlinePrisma;
 }
+
+/**
+ * Lazily-created client behind a Proxy: importing this module (e.g.
+ * during `next build`'s page-data collection, or a production build
+ * with no DATABASE_URL present) must not require a connection string
+ * or open a pool. The connection is established on first use, where
+ * a missing DATABASE_URL is still fail-fast with a clear error.
+ * All existing call sites (`prisma.user.…`, `prisma.$transaction`, …)
+ * keep working unchanged; methods are bound to the real client.
+ */
+export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
+  get(_target, prop) {
+    const client = getClient() as unknown as Record<string | symbol, unknown>;
+    const value = client[prop];
+    return typeof value === "function"
+      ? (value as (...args: unknown[]) => unknown).bind(client)
+      : value;
+  },
+});
