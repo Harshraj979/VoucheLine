@@ -7,8 +7,6 @@ declare global {
 }
 
 function createPrismaClient(): PrismaClient {
-  // Fail fast: there is no hard-coded fallback connection string. The old
-  // fallback contained a real database password committed to the repo.
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error("DATABASE_URL is not set. Set it in .env — see .env.example.");
@@ -28,15 +26,7 @@ function getClient(): PrismaClient {
   return globalThis.__vouchlinePrisma;
 }
 
-/**
- * Lazily-created client behind a Proxy: importing this module (e.g.
- * during `next build`'s page-data collection, or a production build
- * with no DATABASE_URL present) must not require a connection string
- * or open a pool. The connection is established on first use, where
- * a missing DATABASE_URL is still fail-fast with a clear error.
- * All existing call sites (`prisma.user.…`, `prisma.$transaction`, …)
- * keep working unchanged; methods are bound to the real client.
- */
+// Lazily instantiated behind a Proxy so `next build` does not open a DB pool at import time.
 export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
   get(_target, prop) {
     const client = getClient() as unknown as Record<string | symbol, unknown>;

@@ -45,10 +45,8 @@ export default function LoginPage() {
     <div className="flex min-h-screen">
       <AuthPanel />
 
-      {/* Right — form */}
       <div className="flex flex-1 items-center justify-center bg-[var(--bg-page)] px-6">
         <div className="w-full max-w-sm">
-          {/* Mobile logo */}
           <div className="mb-8 flex items-center gap-3 lg:hidden">
             <div
               className="flex h-9 w-9 items-center justify-center rounded-md"

@@ -19,7 +19,6 @@ declare global {
   var __vouchlineSeedPromise: Promise<void> | undefined;
 }
 
-/** Errors carrying a machine-readable code so routes can map them (409 etc.). */
 export function codedError(code: string, message: string): Error {
   const err = new Error(message) as Error & { code?: string };
   err.code = code;
@@ -41,8 +40,6 @@ function slugify(name: string): string {
 }
 
 function normalizeRegistrationNumber(value: string | null | undefined): string {
-  // The database stores this as a plain required string (no NULLs):
-  // an org with no registration number on record stores "".
   return (value ?? "").trim();
 }
 
@@ -71,7 +68,7 @@ function mapOrg(
     name: row.name,
     domain: row.domain,
     websiteUrl: row.websiteUrl,
-    registrationNumber: row.registrationNumber ?? null,
+    registrationNumber: row.registrationNumber || null,
     jurisdiction: row.jurisdiction,
     incorporationYear: row.incorporationYear,
     registrationStatus: row.registrationStatus as RegistrationStatus,
@@ -98,8 +95,6 @@ function mapOrg(
     complaintCount,
     evaluatedAt: row.evaluatedAt.toISOString(),
     createdAt: row.createdAt.toISOString(),
-    // The database has no updated_at column; fall back to createdAt so
-    // the record shape stays the same for the UI.
     updatedAt: row.createdAt.toISOString(),
   };
 
@@ -109,8 +104,6 @@ function mapOrg(
       organizationId: c.organizationId,
       category: c.category as ComplaintCategory,
       severity: c.severity as ComplaintSeverity,
-      // The database has no complaint status column; every stored
-      // complaint reads back as PENDING.
       status: "PENDING" as ComplaintStatus,
       summary: c.summary,
       reporterRole: c.reporterRole,
@@ -177,8 +170,6 @@ function scoreUpdateData(evaluation: ReturnType<typeof evaluateOrganization>) {
 }
 
 async function seedIfEmpty(): Promise<void> {
-  // One transaction + upsert on slug: a crash or a concurrent first request
-  // can no longer leave a permanently half-seeded registry.
   await prisma.$transaction(async (tx) => {
     const count = await tx.organization.count();
     if (count > 0) return;
@@ -241,7 +232,6 @@ export async function listOrganizations(filters?: {
     where.verdict = filters.verdict as Verdict;
   }
 
-  // Bounded reads: default 50, max 100.
   const take = Math.min(Math.max(filters?.take ?? 50, 1), 100);
   const skip = Math.max(filters?.skip ?? 0, 0);
 
@@ -287,8 +277,6 @@ export async function createAndEvaluateOrganization(
   }
 
   const evaluation = evaluateOrganization(input, []);
-  // Random suffix, not Date.now(): two orgs created in the same millisecond
-  // no longer collide on the unique slug.
   const slug = `${slugify(input.name)}-${randomUUID().slice(0, 8)}`;
 
   const created = await client.organization.create({
@@ -368,7 +356,6 @@ export async function deleteOrganization(id: number): Promise<boolean> {
     select: { id: true },
   });
   if (!existing) return false;
-  // Complaints are removed by the schema's onDelete: Cascade.
   await client.organization.delete({ where: { id } });
   return true;
 }
@@ -420,8 +407,7 @@ export async function addComplaintAndReevaluate(params: {
   const normalizedSummary = params.summary.trim().replace(/\s+/g, " ");
   const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
-  // Atomic: create + re-read + re-score + update in one transaction, so two
-  // concurrent complaints cannot overwrite each other's deduction.
+  // Run insert + re-score inside one transaction so concurrent complaints cannot overwrite scores.
   return client.$transaction(async (tx) => {
     const existingRow = await tx.organization.findUnique({
       where: { id: params.organizationId },
@@ -434,8 +420,6 @@ export async function addComplaintAndReevaluate(params: {
     if (!existingRow) return null;
     const existing = mapOrg(existingRow, true);
 
-    // Dedupe: an identical (category, severity, normalized summary) report
-    // for this org within 24h is a duplicate submission, not a new signal.
     const recent = await tx.complaint.findMany({
       where: {
         organizationId: params.organizationId,

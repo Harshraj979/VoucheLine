@@ -9,8 +9,7 @@ export async function POST(req: NextRequest) {
     );
   }
   const res = NextResponse.json({ ok: true });
-  // Clear with exactly the attributes the cookie was set with, so the
-  // browser actually deletes the Secure cookie in production.
+  // Match COOKIE_OPTIONS attributes so Secure cookies are cleared properly in production.
   res.cookies.set(COOKIE_NAME, "", { ...COOKIE_OPTIONS, maxAge: 0 });
   return res;
 }

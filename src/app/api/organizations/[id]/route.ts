@@ -9,21 +9,15 @@ import {
 } from "@/lib/db";
 import { probeWebsiteSignals } from "@/lib/verifier";
 import { assertSameOrigin, requireAuth } from "@/lib/auth";
+import {
+  isHttpUrl,
+  normalizeUrlFields,
+  parseBody,
+  parsePositiveIntId,
+} from "@/lib/validation";
 import type { OrganizationInput } from "@/lib/types";
 
 const CURRENT_YEAR = new Date().getFullYear();
-
-const ID_PATTERN = /^\d+$/;
-
-function parseId(raw: string): number | null {
-  if (!ID_PATTERN.test(raw)) return null;
-  const id = parseInt(raw, 10);
-  return Number.isInteger(id) && id > 0 ? id : null;
-}
-
-function firstIssue(error: z.ZodError): string {
-  return error.issues[0]?.message ?? "Invalid input";
-}
 
 async function parseJsonBody(request: NextRequest): Promise<unknown> {
   try {
@@ -35,25 +29,13 @@ async function parseJsonBody(request: NextRequest): Promise<unknown> {
   }
 }
 
-// Partial update: same constraints as creation, every field optional.
-// Absent fields keep their stored value; a present-but-invalid field is a 400.
 const updateOrgSchema = z.object({
   name: z.string().trim().min(1).max(200).optional(),
   websiteUrl: z
     .string()
     .trim()
     .max(2048)
-    .refine(
-      (v) => {
-        try {
-          const u = new URL(v);
-          return u.protocol === "http:" || u.protocol === "https:";
-        } catch {
-          return false;
-        }
-      },
-      { message: "websiteUrl must be a valid http(s) URL" }
-    )
+    .refine(isHttpUrl, { message: "websiteUrl must be a valid http(s) URL" })
     .optional(),
   registrationNumber: z.string().trim().max(100).nullable().optional(),
   jurisdiction: z.string().trim().max(200).optional(),
@@ -78,20 +60,9 @@ const updateOrgSchema = z.object({
     .trim()
     .max(2048)
     .optional()
-    .refine(
-      (v) =>
-        v === undefined ||
-        v === "" ||
-        (() => {
-          try {
-            const u = new URL(v);
-            return u.protocol === "http:" || u.protocol === "https:";
-          } catch {
-            return false;
-          }
-        })(),
-      { message: "linkedinUrl must be a valid http(s) URL or empty" }
-    ),
+    .refine((v) => v === undefined || v === "" || isHttpUrl(v), {
+      message: "linkedinUrl must be a valid http(s) URL or empty",
+    }),
 });
 
 export async function GET(
@@ -103,7 +74,7 @@ export async function GET(
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
     const { id } = await context.params;
-    const numericId = parseId(id);
+    const numericId = parsePositiveIntId(id);
     if (numericId === null) {
       return NextResponse.json({ error: "Invalid organization id" }, { status: 400 });
     }
@@ -123,12 +94,6 @@ export async function GET(
   }
 }
 
-/**
- * PATCH re-evaluates the organization: the website is re-probed, the score
- * is recomputed from the current inputs and complaints, and evaluatedAt is
- * bumped. An optional body with corrected fields (same validation as
- * creation) is applied first; an empty body just re-runs the evaluation.
- */
 export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
@@ -141,7 +106,7 @@ export async function PATCH(
       return NextResponse.json({ error: "Cross-origin request forbidden" }, { status: 403 });
     }
     const { id } = await context.params;
-    const numericId = parseId(id);
+    const numericId = parsePositiveIntId(id);
     if (numericId === null) {
       return NextResponse.json({ error: "Invalid organization id" }, { status: 400 });
     }
@@ -159,9 +124,8 @@ export async function PATCH(
       return NextResponse.json({ error: "Organization not found" }, { status: 404 });
     }
 
-    const probe = await probeWebsiteSignals(existing.websiteUrl);
-
     if (rawBody === undefined || Object.keys(rawBody as object).length === 0) {
+      const probe = await probeWebsiteSignals(existing.websiteUrl);
       const organization = await reevaluateOrganization(numericId, probe);
       if (!organization) {
         return NextResponse.json({ error: "Organization not found" }, { status: 404 });
@@ -169,15 +133,19 @@ export async function PATCH(
       return NextResponse.json({ organization });
     }
 
-    const parsed = updateOrgSchema.safeParse(rawBody);
-    if (!parsed.success) {
-      return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 });
+    const normalized = normalizeUrlFields(
+      rawBody as Record<string, unknown>,
+      ["websiteUrl", "linkedinUrl"]
+    );
+    const parsed = parseBody(updateOrgSchema, normalized);
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 });
     }
     const data = parsed.data;
 
-    // A changed websiteUrl re-derives the domain server-side.
     const websiteUrl = data.websiteUrl ?? existing.websiteUrl;
     const domain = new URL(websiteUrl).hostname.replace(/^www\./, "").toLowerCase();
+    const probe = await probeWebsiteSignals(websiteUrl);
 
     const merged: OrganizationInput = {
       ...existing,
@@ -186,7 +154,7 @@ export async function PATCH(
       websiteUrl,
       registrationNumber:
         data.registrationNumber !== undefined
-          ? (data.registrationNumber?.trim() ? data.registrationNumber.trim() : null)
+          ? (data.registrationNumber?.trim() || null)
           : existing.registrationNumber,
       jurisdiction: data.jurisdiction ?? existing.jurisdiction,
       incorporationYear:
@@ -240,7 +208,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Cross-origin request forbidden" }, { status: 403 });
     }
     const { id } = await context.params;
-    const numericId = parseId(id);
+    const numericId = parsePositiveIntId(id);
     if (numericId === null) {
       return NextResponse.json({ error: "Invalid organization id" }, { status: 400 });
     }

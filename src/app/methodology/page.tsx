@@ -120,7 +120,6 @@ export default function MethodologyPage() {
           from the evidence available at evaluation time.
         </p>
 
-        {/* Verdict bands — words in the verdict colours, hairline dividers */}
         <section
           aria-label="Verdict bands"
           className="mt-10 grid grid-cols-1 gap-6 border-y border-[var(--hairline)] py-6 sm:grid-cols-3 sm:divide-x sm:divide-[var(--hairline)]"
@@ -141,12 +140,10 @@ export default function MethodologyPage() {
         </section>
         <p className="mt-4 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
           A critical flag — a struck-off registration, an upfront-fee demand,
-          a commission-only referral scheme, or a verified CRITICAL complaint —
-          sets the verdict to <strong>Flagged</strong> even if the total is
-          above 45.
+          a commission-only referral scheme, or two CRITICAL complaints — sets
+          the verdict to <strong>Flagged</strong> even if the total is 45 or above.
         </p>
 
-        {/* Pillars — numbered sections, hairline dividers */}
         <div className="mt-12">
           {PILLARS.map((p) => (
             <section key={p.num} aria-label={p.name} className="border-t border-[var(--hairline)] py-8 first:border-t-0 first:pt-0">
@@ -179,7 +176,6 @@ export default function MethodologyPage() {
           ))}
         </div>
 
-        {/* Complaint moderation + limits */}
         <section aria-label="Complaints and limits" className="border-t border-[var(--hairline)] py-8">
           <h2
             className="text-[20px] font-semibold"

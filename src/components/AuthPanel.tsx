@@ -1,8 +1,5 @@
 import { Shield, Check } from "lucide-react";
 
-/** Shared left brand panel for the login and signup pages — one copy,
- *  one look. Ink background, Fraunces headline, cobalt checks. */
-
 const FEATURES = [
   "5-pillar verification scoring",
   "Corporate registration checks",
@@ -27,7 +24,6 @@ export function AuthPanel() {
       className="hidden lg:flex lg:w-[480px] lg:flex-col lg:justify-between lg:p-10"
       style={{ background: "#1c1a17" }}
     >
-      {/* Logo */}
       <div className="flex items-center gap-3">
         <div
           className="flex h-9 w-9 items-center justify-center rounded-md"
@@ -40,7 +36,6 @@ export function AuthPanel() {
         </span>
       </div>
 
-      {/* Hero text */}
       <div>
         <p className="text-[rgba(245,242,235,0.6)]" style={LABEL_STYLE}>
           Internship verification
@@ -80,7 +75,6 @@ export function AuthPanel() {
         </ul>
       </div>
 
-      {/* Footer */}
       <p className="text-[12px] text-[rgba(245,242,235,0.5)]">
         © 2025 Vouchline. Internship Verification Registry.
       </p>

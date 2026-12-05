@@ -8,7 +8,6 @@ import type {
   Verdict,
 } from "./types";
 
-/** Verdict bands — single source of truth (was magic 75 / 45 in one place). */
 export const VERIFIED_MIN_SCORE = 75;
 export const FLAGGED_MAX_SCORE = 44;
 
@@ -20,7 +19,6 @@ export const PILLAR_WEIGHTS = {
   presence: 10,
 } as const;
 
-/** Pillar pass/warn cut-offs (previously undocumented inline literals). */
 export const PILLAR_THRESHOLDS = {
   registration: { pass: 20, warn: 10 },
   website: { pass: 15, warn: 9 },
@@ -65,82 +63,96 @@ const DESCRIPTION_RED_FLAGS: Array<{
   penalty: number;
   critical?: boolean;
 }> = [
-    {
-      pattern:
-        /\b(registration fee|training fee|security deposit|pay to join|certification fee|refundable deposit|processing fee)\b/i,
-      label: "Requests upfront registration, training, or certificate fee",
-      penalty: 18,
-      critical: true,
-    },
-    {
-      pattern:
-        /\b(guaranteed job|100% placement|assured package|instant offer without interview)\b/i,
-      label: "Uses unrealistic guaranteed-placement claims",
-      penalty: 8,
-    },
-    {
-      pattern:
-        /\b(whatsapp only|dm on telegram|send resume on whatsapp|telegram hr)\b/i,
-      label: "Routes candidate screening exclusively through messaging apps",
-      penalty: 7,
-    },
-    {
-      pattern:
-        /\b(sell courses|refer friends|commission only|bring 5 candidates|network marketing)\b/i,
-      label: "Exhibits multi-level referral or unpaid commission-only structure",
-      penalty: 12,
-      critical: true,
-    },
-    {
-      pattern: /\b(unpaid|no stipend|zero compensation|exposure only)\b/i,
-      label: "Explicitly unpaid role without disclosed academic credit",
-      penalty: 4,
-    },
-  ];
+  {
+    pattern:
+      /\b(registration fee|training fee|security deposit|pay to join|certification fee|refundable deposit|processing fee)\b/i,
+    label: "Requests upfront registration, training, or certificate fee",
+    penalty: 18,
+    critical: true,
+  },
+  {
+    pattern:
+      /\b(guaranteed job|100% placement|assured package|instant offer without interview)\b/i,
+    label: "Uses unrealistic guaranteed-placement claims",
+    penalty: 8,
+  },
+  {
+    pattern:
+      /\b(whatsapp only|dm on telegram|send resume on whatsapp|telegram hr)\b/i,
+    label: "Routes candidate screening exclusively through messaging apps",
+    penalty: 7,
+  },
+  {
+    pattern:
+      /\b(sell courses|refer friends|commission only|bring 5 candidates|network marketing)\b/i,
+    label: "Exhibits multi-level referral or unpaid commission-only structure",
+    penalty: 12,
+    critical: true,
+  },
+  {
+    pattern: /\b(unpaid|no stipend|zero compensation|exposure only)\b/i,
+    label: "Explicitly unpaid role without disclosed academic credit",
+    penalty: 4,
+  },
+];
 
 const DESCRIPTION_POSITIVE_SIGNALS: Array<{
   pattern: RegExp;
   label: string;
   bonus: number;
 }> = [
-    {
-      pattern:
-        /\b(mentor|code review|weekly 1:1|engineering team|product team|sprint|onboarding)\b/i,
-      label: "Specifies structured mentorship or team workflow",
-      bonus: 5,
-    },
-    {
-      pattern:
-        /\b(typescript|react|python|postgres|sql|figma|research|deliverable|api|testing|design system)\b/i,
-      label: "Defines concrete tools, stack, or deliverables",
-      bonus: 4,
-    },
-    {
-      pattern: /\b(stipend|per month|hourly|paid internship|compensation)\b/i,
-      label: "Discloses compensation terms in the role brief",
-      bonus: 4,
-    },
-  ];
+  {
+    pattern:
+      /\b(mentor|code review|weekly 1:1|engineering team|product team|sprint|onboarding)\b/i,
+    label: "Specifies structured mentorship or team workflow",
+    bonus: 5,
+  },
+  {
+    pattern:
+      /\b(typescript|react|python|postgres|sql|figma|research|deliverable|api|testing|design system)\b/i,
+    label: "Defines concrete tools, stack, or deliverables",
+    bonus: 4,
+  },
+  {
+    pattern: /\b(stipend|per month|hourly|paid internship|compensation)\b/i,
+    label: "Discloses compensation terms in the role brief",
+    bonus: 4,
+  },
+];
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(value)));
 }
 
 function isPrivateIp(ip: string): boolean {
+  const lower = ip.toLowerCase();
+  if (lower.startsWith("::ffff:")) {
+    const mapped = lower.slice(7);
+    if (net.isIPv4(mapped)) return isPrivateIp(mapped);
+    const hexPair = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(mapped);
+    if (hexPair) {
+      const hi = parseInt(hexPair[1], 16);
+      const lo = parseInt(hexPair[2], 16);
+      return isPrivateIp(
+        `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`
+      );
+    }
+  }
   if (net.isIPv4(ip)) {
     const [a, b] = ip.split(".").map(Number);
     return (
       a === 10 ||
       a === 127 ||
       a === 0 ||
+      (a === 100 && b >= 64 && b <= 127) ||
       (a === 172 && b >= 16 && b <= 31) ||
       (a === 192 && b === 168) ||
       (a === 169 && b === 254)
     );
   }
-  const lower = ip.toLowerCase();
   return (
     lower === "::1" ||
+    lower === "::" ||
     lower.startsWith("fe8") ||
     lower.startsWith("fe9") ||
     lower.startsWith("fea") ||
@@ -155,13 +167,10 @@ async function hostResolvesToPrivate(hostname: string): Promise<boolean> {
     const addrs = await dns.lookup(hostname, { all: true });
     return addrs.some((a) => isPrivateIp(a.address));
   } catch {
-    return false; // unresolvable host: the fetch below will fail anyway
+    return false;
   }
 }
 
-/** Validate a URL for probing: http(s) only, no localhost/private/link-local
- *  hosts. Returns the normalized URL or null. Exported for pages that render
- *  external links (they must not link to javascript:/internal URLs either). */
 export function safeHttpUrl(raw: string): string | null {
   let url: URL;
   try {
@@ -171,8 +180,10 @@ export function safeHttpUrl(raw: string): string | null {
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") return null;
   const host = url.hostname.toLowerCase();
-  if (host === "localhost" || host.endsWith(".localhost")) return null;
-  if (net.isIP(host) && isPrivateIp(host)) return null;
+  const bareHost =
+    host.startsWith("[") && host.endsWith("]") ? host.slice(1, -1) : host;
+  if (bareHost === "localhost" || bareHost.endsWith(".localhost")) return null;
+  if (net.isIP(bareHost) && isPrivateIp(bareHost)) return null;
   return url.href;
 }
 
@@ -184,8 +195,8 @@ export async function probeWebsiteSignals(websiteUrl: string): Promise<{
   const unreachable = { hasSsl: false, liveHttpStatus: null, reachable: false };
   let current = safeHttpUrl(websiteUrl);
   if (!current) return unreachable;
-  // Follow at most 3 redirects manually, re-validating every hop so an
-  // external URL cannot bounce the probe onto an internal service.
+
+  // Re-validate each redirect hop to prevent SSRF via external 3xx Location headers.
   for (let hop = 0; hop <= 3; hop++) {
     const url = new URL(current);
     if (!net.isIP(url.hostname) && (await hostResolvesToPrivate(url.hostname))) {
@@ -207,7 +218,6 @@ export async function probeWebsiteSignals(websiteUrl: string): Promise<{
         current = next;
         continue;
       }
-      // Only credit HTTPS when the fetch itself succeeded over https.
       return {
         hasSsl: current.startsWith("https://"),
         liveHttpStatus: res.status,
@@ -231,7 +241,6 @@ export function evaluateOrganization(
   const positiveIndicators: string[] = [];
   let hasCriticalFlag = false;
 
-  // 1. Company Registration (max 25)
   let regPoints = 0;
   const regNum = (input.registrationNumber ?? "").trim();
   const hasValidRegFormat =
@@ -264,10 +273,10 @@ export function evaluateOrganization(
   if (futureYear) {
     redFlags.push("Incorporation year is in the future");
   }
-  // Age points are meaningless without a verifiable registration: a struck-off
-  // or unverified entity earns 0 age points, however old it claims to be.
+
   const ageEligible =
     !futureYear &&
+    hasValidRegFormat &&
     input.registrationStatus !== "STRUCK_OFF" &&
     input.registrationStatus !== "UNVERIFIED";
   const companyAge =
@@ -304,9 +313,6 @@ export function evaluateOrganization(
     maxPoints: PILLAR_WEIGHTS.registration,
   });
 
-  // 2. Website & Domain Signals (max 20)
-  // SSL 6 + email 7 + domain age (max 5) + liveness (max 2, or 7 when age
-  // is unknown) = 20. Age and liveness are scored independently, capped.
   let webPoints = 0;
   const domain = input.domain.trim().toLowerCase();
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.contactEmail.trim());
@@ -319,9 +325,9 @@ export function evaluateOrganization(
     Boolean(emailDomain) &&
     (emailDomain === domain || emailDomain.endsWith(`.${domain}`));
 
-  // SSL credit only for probe-confirmed HTTPS: the route only ever passes the
-  // probe value for hasSsl, and it must agree with an https:// URL.
-  const hasSsl = Boolean(input.hasSsl) && input.websiteUrl.startsWith("https://");
+  const hasSsl =
+    Boolean(input.hasSsl) &&
+    input.websiteUrl.trim().toLowerCase().startsWith("https://");
   if (hasSsl) {
     webPoints += 6;
   } else {
@@ -334,7 +340,6 @@ export function evaluateOrganization(
     webPoints += 7;
     positiveIndicators.push(`Official recruiter email matches ${domain}`);
   } else if (isFreeEmail) {
-    webPoints += 0;
     redFlags.push(`Uses free webmail (${emailDomain}) instead of corporate domain`);
   } else {
     webPoints += 2;
@@ -355,12 +360,22 @@ export function evaluateOrganization(
   }
   webPoints += agePoints;
 
-  const isLive = input.liveHttpStatus !== null && input.liveHttpStatus !== undefined && input.liveHttpStatus < 400;
-  // Liveness is worth more when no age signal exists (7), less when age
-  // already contributes (2) — either way the pillar caps at 20.
+  const isLive =
+    input.liveHttpStatus !== null &&
+    input.liveHttpStatus !== undefined &&
+    input.liveHttpStatus < 400;
+  // Award more liveness weight when domain age is unavailable so newly evaluated sites still cap at 20.
   webPoints += isLive ? (ageDays !== null ? 2 : 7) : 0;
 
   const websiteScore = clamp(webPoints, 0, PILLAR_WEIGHTS.website);
+  const emailDetail = !emailValid
+    ? "No valid email"
+    : isFreeEmail
+      ? "Free webmail"
+      : emailMatchesDomain
+        ? "Domain-matched email"
+        : "Unverified email";
+
   signals.push({
     category: "website",
     label: "Website & domain signals",
@@ -371,14 +386,12 @@ export function evaluateOrganization(
           ? "warn"
           : "fail",
     detail: domain
-      ? `${domain} · ${hasSsl ? "HTTPS" : "No SSL"} · ${emailMatchesDomain ? "Domain-matched email" : isFreeEmail ? "Free webmail" : "Unverified email"
-      }`
+      ? `${domain} · ${hasSsl ? "HTTPS" : "No SSL"} · ${emailDetail}`
       : "No corporate domain supplied",
     points: websiteScore,
     maxPoints: PILLAR_WEIGHTS.website,
   });
 
-  // Structured stipend / jurisdiction fields are scored, not just stored.
   if (/unpaid|performance-based/i.test(input.stipendMonthly ?? "")) {
     redFlags.push("Stipend field reports unpaid or performance-based pay");
   }
@@ -390,15 +403,12 @@ export function evaluateOrganization(
     redFlags.push("Jurisdiction not disclosed");
   }
 
-  // 3. Internship Description Audit (max 25)
-  // Base 10 + positives (max 13) + duration 2 = 25 exactly, no silent clamp.
   let descPoints = 10;
   const desc = `${input.internshipTitle} ${input.internshipDescription}`.trim();
   const hasAcademicCredit =
     /academic credit|course credit|credit-bearing/i.test(desc);
 
   for (const rule of DESCRIPTION_RED_FLAGS) {
-    // The unpaid rule's own exception: academic credit disclosed.
     if (rule.penalty === 4 && hasAcademicCredit) continue;
     if (rule.pattern.test(desc)) {
       descPoints -= rule.penalty;
@@ -409,9 +419,11 @@ export function evaluateOrganization(
     }
   }
 
-  // Do not award the stipend positive for a negation ("no stipend",
-  // "not paid", "unpaid ...") — strip those phrases before positive matching.
-  const descForPositives = desc.replace(/no stipend|not paid|unpaid[^.]{0,40}/gi, "");
+  // Strip negated compensation phrases so phrases like "zero compensation" do not earn positive credit.
+  const descForPositives = desc.replace(
+    /\b(?:no|zero|without|not)\s+(?:stipend|paid|compensation)\b|\b(?:stipend|compensation)\s*[:\-–]\s*(?:none|nil|n\/a|unpaid|0|\$0)\b|unpaid[^.]{0,40}/gi,
+    ""
+  );
   for (const rule of DESCRIPTION_POSITIVE_SIGNALS) {
     if (rule.pattern.test(descForPositives)) {
       descPoints += rule.bonus;
@@ -448,7 +460,6 @@ export function evaluateOrganization(
     maxPoints: PILLAR_WEIGHTS.description,
   });
 
-  // 4. Complaint Pattern Index (max 20)
   let complaintPoints = 20;
   const categoryCounts = new Map<string, number>();
   let criticalCount = 0;
@@ -467,8 +478,6 @@ export function evaluateOrganization(
     }
   }
 
-  // A single unverified CRITICAL complaint no longer flags an org on its
-  // own — it takes at least two independent CRITICAL complaints.
   if (criticalCount >= 2) {
     hasCriticalFlag = true;
   }
@@ -476,7 +485,9 @@ export function evaluateOrganization(
   let recurringExtra = 0;
   for (const [cat, count] of categoryCounts.entries()) {
     if (count >= 2) {
-      redFlags.push(`Recurring complaint pattern: ${cat.replaceAll("_", " ").toLowerCase()} (${count} reports)`);
+      redFlags.push(
+        `Recurring complaint pattern: ${cat.replaceAll("_", " ").toLowerCase()} (${count} reports)`
+      );
       recurringExtra += 2;
     }
   }
@@ -500,7 +511,6 @@ export function evaluateOrganization(
     maxPoints: PILLAR_WEIGHTS.complaints,
   });
 
-  // 5. Legitimate Presence Indicators (max 10)
   let presencePoints = 0;
   const address = input.officeAddress.trim();
   const addressWords = address.split(/\s+/).filter(Boolean);
@@ -515,12 +525,13 @@ export function evaluateOrganization(
     presencePoints += 5;
     positiveIndicators.push("Physical office address listed");
   }
+
   let hasLinkedInCompany = false;
   try {
     const li = new URL(input.linkedinUrl.trim());
     hasLinkedInCompany =
       (li.hostname === "linkedin.com" || li.hostname === "www.linkedin.com") &&
-      li.pathname.startsWith("/company/");
+      /^\/company\/[^/]+/.test(li.pathname);
   } catch {
     hasLinkedInCompany = false;
   }
@@ -551,10 +562,10 @@ export function evaluateOrganization(
 
   const overallScore = clamp(
     registrationScore +
-    websiteScore +
-    descriptionScore +
-    complaintScore +
-    presenceScore,
+      websiteScore +
+      descriptionScore +
+      complaintScore +
+      presenceScore,
     0,
     100
   );

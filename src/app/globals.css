@@ -1,8 +1,6 @@
 @import "tailwindcss";
 
 :root {
-  /* Palette — paper, card, raised, ink; cobalt accent, used sparingly.
-     Tints are rgba() of these colours only. */
   --bg-page: #f5f2eb;
   --bg-card: #fdfcf9;
   --bg-raised: #ece8dc;
@@ -13,12 +11,10 @@
   --accent: #2b44e7;
   --accent-hover: #1e32b8;
   --accent-light: rgba(43, 68, 231, 0.08);
-  /* Verdict / data colours only — muted, never decoration. */
   --positive: #1f7a4d;
   --warn: #9a6a00;
   --negative: #c22e1f;
 
-  /* Sidebar — light. */
   --sidebar-bg: #f5f2eb;
   --sidebar-hover: #ece8dc;
   --sidebar-active: rgba(43, 68, 231, 0.06);
@@ -26,10 +22,8 @@
   --sidebar-text: #57524a;
   --sidebar-text-active: #1c1a17;
 
-  /* Page / Content */
   --bg-input: #f5f2eb;
 
-  /* Semantic tints */
   --positive-bg: #e3efe7;
   --positive-border: #bfd8c6;
   --warn-bg: #f3ead3;
@@ -53,30 +47,22 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Visible keyboard focus everywhere. */
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* Display type: Fraunces serif, tight tracking. */
 .font-display {
   font-family: var(--font-fraunces), Georgia, serif;
   letter-spacing: -0.02em;
 }
 
-/* Mono labels / data. */
-.font-mono-tabular {
-  font-family: var(--font-ibm-plex-mono), ui-monospace, monospace;
-  font-variant-numeric: tabular-nums;
-}
-
+.font-mono-tabular,
 .font-mono {
   font-family: var(--font-ibm-plex-mono), ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
 }
 
-/* Small uppercase mono label. */
 .kicker {
   font-family: var(--font-ibm-plex-mono), ui-monospace, monospace;
   font-size: 11px;
@@ -86,8 +72,6 @@ body {
   color: var(--ink-muted);
 }
 
-/* ---- Cards ---- */
-
 .nb-card,
 .card {
   background-color: var(--bg-card);
@@ -95,9 +79,6 @@ body {
   border-radius: 10px;
 }
 
-/* ---- Buttons ---- */
-
-/* Primary: ink fill, paper text. */
 .nb-button-primary,
 .btn-primary {
   display: inline-flex;
@@ -126,7 +107,6 @@ body {
   cursor: not-allowed;
 }
 
-/* Secondary: transparent, hairline border. */
 .nb-button-secondary {
   display: inline-flex;
   align-items: center;
@@ -152,7 +132,6 @@ body {
   cursor: not-allowed;
 }
 
-/* Ghost: text only. */
 .btn-ghost {
   display: inline-flex;
   align-items: center;
@@ -172,8 +151,6 @@ body {
 .btn-ghost:hover {
   color: var(--ink-primary);
 }
-
-/* ---- Inputs ---- */
 
 .input,
 .nb-input {
@@ -204,7 +181,6 @@ body {
   font-size: 13px;
 }
 
-/* Compact variant for toolbar / inline form fields. */
 .nb-input-sm {
   padding-top: 0.375rem;
   padding-bottom: 0.375rem;
@@ -215,12 +191,10 @@ body {
   width: auto;
 }
 
-/* Extra left padding for inputs with a leading icon. */
 .nb-input-search {
   padding-left: 2rem;
 }
 
-/* ── Sidebar layout ── */
 .app-shell {
   display: flex;
   min-height: 100vh;
@@ -315,9 +289,49 @@ body {
 .content-area {
   margin-left: 220px;
   flex: 1;
+  min-width: 0;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+}
+
+@media (max-width: 767px) {
+  .app-shell {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    position: static;
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .sidebar-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+  }
+
+  .nav-label {
+    display: none;
+  }
+
+  .sidebar-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+  }
+
+  .sidebar-footer > div:first-child {
+    margin-bottom: 0;
+  }
+
+  .content-area {
+    margin-left: 0;
+    min-height: auto;
+  }
 }
 
 .top-bar {
@@ -338,7 +352,6 @@ body {
   width: 100%;
 }
 
-/* ── Stat strip — borderless blocks, padding only ── */
 .stat-card {
   padding: 8px 0;
   display: flex;
@@ -356,7 +369,6 @@ body {
   flex-shrink: 0;
 }
 
-/* ── Table ── */
 .data-table {
   width: 100%;
   border-collapse: collapse;
@@ -397,7 +409,6 @@ body {
   color: var(--ink-secondary);
 }
 
-/* ── Org avatar ── */
 .org-avatar {
   width: 34px;
   height: 34px;
@@ -414,7 +425,6 @@ body {
   text-transform: uppercase;
 }
 
-/* Loading shimmer — flat, no gradient. */
 @keyframes nb-shimmer {
   0% {
     opacity: 0.55;
@@ -429,7 +439,6 @@ body {
   animation: nb-shimmer 1.2s ease-in-out infinite alternate;
 }
 
-/* Staggered fade-up for registry rows when the filter changes. */
 @keyframes nb-fade-up {
   from {
     opacity: 0;

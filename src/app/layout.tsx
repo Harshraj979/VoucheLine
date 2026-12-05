@@ -21,10 +21,9 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  // NOTE: no production URL is configured for this app yet — update
-  // metadataBase to the real deployed origin (e.g. https://vouchline.app)
-  // before sharing links publicly.
-  metadataBase: new URL("https://vouchline.example"),
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL ?? "https://vouchline.example"
+  ),
   title: "Vouchline — Internship Verification Registry",
   description:
     "Evaluate hiring organizations using corporate registration records, website signals, internship descriptions, and complaint patterns.",

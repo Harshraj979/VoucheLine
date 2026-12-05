@@ -15,12 +15,6 @@ const FRAUNCES = {
   fontFamily: "var(--font-fraunces), Georgia, 'Times New Roman', serif",
 } as const;
 
-/**
- * Editorial verdict: a Fraunces word with a small filled square dot in
- * the verdict colour. Large size adds a thin hairline underline. Only
- * the type size changes between sm and lg. An unknown verdict falls
- * back to muted "Unrated" text instead of crashing.
- */
 export function VerdictStamp({ verdict, size = "sm" }: VerdictStampProps) {
   const cfg =
     verdict in VERDICT_CONFIG

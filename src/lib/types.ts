@@ -38,7 +38,6 @@ export interface OrganizationInput {
   name: string;
   domain: string;
   websiteUrl: string;
-  /** Null when no registration number was supplied — never the "UNVERIFIED" sentinel. */
   registrationNumber: string | null;
   jurisdiction: string;
   incorporationYear: number | null;

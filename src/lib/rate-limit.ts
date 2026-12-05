@@ -1,11 +1,7 @@
-/**
- * Minimal in-memory rate limiting for login attempts. This is a stopgap
- * for a single-instance deployment: state is lost on restart and is not
- * shared across instances. For multi-instance / production use, replace
- * with a shared store (e.g. Redis / Upstash) behind the same interface.
- */
+import type { NextRequest } from "next/server";
 
-const WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+// shortcut: single-instance in-memory rate limiter; swap for Redis on multi-instance deploys.
+const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
 
 interface Bucket {
@@ -24,10 +20,17 @@ function getBucket(key: string): Bucket {
   return fresh;
 }
 
-/** Keyed by client IP + normalised email so one email cannot be
- *  brute-forced from many IPs, and one IP cannot spray many emails. */
-export function loginRateLimitKey(ip: string | null, email: string): string {
-  return `${ip ?? "unknown"}:${email.trim().toLowerCase()}`;
+export function clientIp(req: NextRequest): string | null {
+  const forwarded = req.headers.get("x-forwarded-for");
+  return forwarded?.split(",")[0]?.trim() || null;
+}
+
+export function authRateLimitKey(
+  scope: "login" | "signup",
+  ip: string | null,
+  email: string
+): string {
+  return `${scope}:${ip ?? "unknown"}:${email.trim().toLowerCase()}`;
 }
 
 export function checkLoginRateLimit(key: string): {
@@ -47,7 +50,6 @@ export function checkLoginRateLimit(key: string): {
 export function recordLoginFailure(key: string): void {
   const bucket = getBucket(key);
   bucket.count += 1;
-  // Prune stale buckets opportunistically so the map cannot grow unbounded.
   if (buckets.size > 10000) {
     const now = Date.now();
     for (const [k, b] of buckets) {

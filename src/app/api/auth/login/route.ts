@@ -11,16 +11,12 @@ import {
 } from "@/lib/auth";
 import { loginSchema, parseBody } from "@/lib/validation";
 import {
+  authRateLimitKey,
   checkLoginRateLimit,
   clearLoginRateLimit,
-  loginRateLimitKey,
+  clientIp,
   recordLoginFailure,
 } from "@/lib/rate-limit";
-
-function clientIp(req: NextRequest): string | null {
-  const forwarded = req.headers.get("x-forwarded-for");
-  return forwarded?.split(",")[0]?.trim() ?? null;
-}
 
 export async function POST(req: NextRequest) {
   try {
@@ -42,7 +38,7 @@ export async function POST(req: NextRequest) {
       typeof rawBody === "object" && rawBody !== null && "email" in rawBody
         ? String((rawBody as { email?: unknown }).email ?? "")
         : "";
-    const rateKey = loginRateLimitKey(clientIp(req), rawEmail);
+    const rateKey = authRateLimitKey("login", clientIp(req), rawEmail);
     const limit = checkLoginRateLimit(rateKey);
     if (!limit.allowed) {
       const res = NextResponse.json(
@@ -62,11 +58,8 @@ export async function POST(req: NextRequest) {
     }
     const { email, password } = parsed.data;
 
-    // No admin bootstrap: accounts are created only via /api/auth/signup.
-    // If no account exists yet, the user registers first.
     const user = await prisma.user.findUnique({ where: { email } });
-    // Always run the (expensive) password check, even for unknown users,
-    // so response timing does not leak whether an email exists.
+    // Always run scrypt even for unknown emails to prevent timing-based user enumeration.
     const check = verifyPassword(password, user?.passwordHash ?? dummyPasswordHash());
     if (!user || !check.ok) {
       recordLoginFailure(rateKey);
@@ -76,7 +69,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Transparent upgrade of legacy unsalted SHA-256 hashes to scrypt.
     if (check.needsRehash) {
       try {
         await prisma.user.update({
@@ -99,7 +91,6 @@ export async function POST(req: NextRequest) {
     res.cookies.set(COOKIE_NAME, token, COOKIE_OPTIONS);
     return res;
   } catch (err) {
-    // Never leak internals (Prisma / DB errors) to the client.
     console.error("Login failed:", err);
     return NextResponse.json({ error: "Login failed." }, { status: 500 });
   }

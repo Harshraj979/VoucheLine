@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import type {
@@ -10,9 +11,6 @@ import type {
 } from "@/lib/types";
 import { formatDate } from "./RegistryClient";
 
-/** Single source of truth for complaint category labels — every
- *  complaint UI must use this map (previously two copies drifted:
- *  "Data harvesting" here vs "Excessive data collection" elsewhere). */
 export const CATEGORY_LABELS: Record<ComplaintCategory, string> = {
   UPFRONT_FEE: "Upfront fee demand",
   UNPAID_STIPEND: "Unpaid stipend",
@@ -26,7 +24,6 @@ const CATEGORIES: { value: ComplaintCategory; label: string }[] = (
   Object.keys(CATEGORY_LABELS) as ComplaintCategory[]
 ).map((value) => ({ value, label: CATEGORY_LABELS[value] }));
 
-/** Severity is a mono word in the verdict colour — no chips or boxes. */
 const SEVERITY_COLOR: Record<ComplaintSeverity, string> = {
   LOW: "var(--ink-muted)",
   MEDIUM: "var(--warn)",
@@ -34,14 +31,13 @@ const SEVERITY_COLOR: Record<ComplaintSeverity, string> = {
   CRITICAL: "var(--negative)",
 };
 
-/**
- * Dossier actions — rendered on the organization detail page.
- * Re-run re-scores the org from its current inputs (PATCH);
- * Delete removes the dossier after confirmation (DELETE).
- * NOTE: these endpoints are owned by the API team; if either returns
- * 404/405 the error is surfaced here instead of failing silently.
- */
-export function DossierActions({ organizationId, name }: { organizationId: number; name: string }) {
+export function DossierActions({
+  organizationId,
+  name,
+}: {
+  organizationId: number;
+  name: string;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState<"reevaluate" | "delete" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -182,7 +178,6 @@ export function ComplaintSection({
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "Failed to submit complaint");
-        setSubmitting(false);
         return;
       }
 
@@ -229,9 +224,9 @@ export function ComplaintSection({
             Complaints are logged as pending review and the dossier is
             re-scored immediately; duplicates are rejected and a single
             CRITICAL report alone does not flag an organization. See{" "}
-            <a href="/methodology" className="text-[var(--accent)] hover:underline">
+            <Link href="/methodology" className="text-[var(--accent)] hover:underline">
               how scoring works
-            </a>
+            </Link>
             .
           </p>
           <div className="grid grid-cols-2 gap-4">

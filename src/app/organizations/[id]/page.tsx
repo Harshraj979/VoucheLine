@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { getOrganizationById } from "@/lib/db";
 import { verifyToken, COOKIE_NAME } from "@/lib/auth";
+import { safeHttpUrl } from "@/lib/verifier";
 import { VerdictStamp } from "@/components/VerdictStamp";
 import { ComplaintSection, DossierActions } from "@/components/ComplaintSection";
 import { Sidebar } from "@/components/Sidebar";
@@ -24,20 +25,13 @@ function formatDate(iso: string): string {
   });
 }
 
-/**
- * Harsh's page imported `safeHttpUrl` from `@/lib/verifier`, but the
- * merged verifier does not export it — so the same http(s)-only check
- * lives here instead. Only http/https links are ever rendered.
- */
-function safeHttpUrl(raw: string): string | null {
+function safeExternalLink(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
-  try {
-    const url = new URL(trimmed.startsWith("http") ? trimmed : `https://${trimmed}`);
-    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
-  } catch {
-    return null;
-  }
+  const candidate = /^[a-z][a-z0-9+.-]*:/i.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`;
+  return safeHttpUrl(candidate);
 }
 
 export const dynamic = "force-dynamic";
@@ -89,11 +83,13 @@ function SignalRow({ sig, index }: { sig: VerificationSignal; index: number }) {
   );
 }
 
-/** Radial score gauge — thin verdict-coloured arc on a hairline track. */
 function ScoreGauge({ score, verdict }: { score: number; verdict: string }) {
   const color =
-    verdict === "VERIFIED" ? "var(--positive)" :
-    verdict === "CAUTION" ? "var(--warn)" : "var(--negative)";
+    verdict === "VERIFIED"
+      ? "var(--positive)"
+      : verdict === "CAUTION"
+        ? "var(--warn)"
+        : "var(--negative)";
   const r = 52;
   const c = 2 * Math.PI * r;
   const offset = c * (1 - Math.max(0, Math.min(100, score)) / 100);
@@ -103,8 +99,15 @@ function ScoreGauge({ score, verdict }: { score: number; verdict: string }) {
         <svg width="132" height="132" viewBox="0 0 132 132" role="img" aria-label={`Score ${score} out of 100`}>
           <circle cx="66" cy="66" r={r} fill="none" stroke="var(--hairline)" strokeWidth="6" />
           <circle
-            cx="66" cy="66" r={r} fill="none" stroke={color} strokeWidth="6"
-            strokeLinecap="round" strokeDasharray={c} strokeDashoffset={offset}
+            cx="66"
+            cy="66"
+            r={r}
+            fill="none"
+            stroke={color}
+            strokeWidth="6"
+            strokeLinecap="round"
+            strokeDasharray={c}
+            strokeDashoffset={offset}
             transform="rotate(-90 66 66)"
           />
         </svg>
@@ -167,16 +170,19 @@ export default async function OrgDetailPage({
       const payload = await verifyToken(token);
       userName = payload.name;
     }
-  } catch {}
+  } catch {
+    // Middleware handles session checks.
+  }
 
-  let org;
+  let org = null;
+  let dbError = false;
   try {
     org = await getOrganizationById(numericId);
   } catch {
-    org = null;
+    dbError = true;
   }
 
-  if (!org) {
+  if (dbError) {
     return (
       <div className="app-shell">
         <Sidebar userName={userName} />
@@ -193,8 +199,8 @@ export default async function OrgDetailPage({
                 We couldn&apos;t open this dossier
               </h1>
               <p className="mt-2 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
-                It may have been deleted, or the registry is temporarily
-                unreachable. Please try again in a moment.
+                The registry is temporarily unreachable. Please try again in a
+                moment.
               </p>
               <Link href="/" className="btn-primary mt-5 inline-flex">
                 Back to registry
@@ -206,13 +212,15 @@ export default async function OrgDetailPage({
     );
   }
 
+  if (!org) notFound();
+
   const hasRegNumber =
     Boolean(org.registrationNumber) && org.registrationNumber !== "UNVERIFIED";
   const registrationLine = [org.registrationStatus, org.jurisdiction]
     .filter(Boolean)
     .join(" · ");
-  const safeWebsite = safeHttpUrl(org.websiteUrl);
-  const safeLinkedin = safeHttpUrl(org.linkedinUrl);
+  const safeWebsite = safeExternalLink(org.websiteUrl);
+  const safeLinkedin = safeExternalLink(org.linkedinUrl);
   const facts = [
     org.incorporationYear ? `Est. ${org.incorporationYear}` : null,
     org.stipendMonthly || null,
@@ -239,7 +247,6 @@ export default async function OrgDetailPage({
         </header>
 
         <div className="page-content">
-          {/* Dossier hero — editorial: kicker, Fraunces name, thin gauge */}
           <section className="border-b border-[var(--hairline)] pb-8">
             <div className="flex flex-wrap items-start justify-between gap-6">
               <div className="min-w-0 flex-1">
@@ -303,11 +310,8 @@ export default async function OrgDetailPage({
             </div>
           </section>
 
-          {/* Two-column layout */}
           <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12">
-            {/* Left col */}
             <div className="space-y-10 lg:col-span-7">
-              {/* Verification signals — numbered list, hairline dividers */}
               <section>
                 <h2
                   className="mb-2 text-[20px] font-semibold"
@@ -322,7 +326,6 @@ export default async function OrgDetailPage({
                 </div>
               </section>
 
-              {/* Red flags + positive indicators */}
               {(org.redFlags.length > 0 || org.positiveIndicators.length > 0) && (
                 <section className="space-y-8 border-t border-[var(--hairline)] pt-8">
                   {org.redFlags.length > 0 && (
@@ -359,7 +362,6 @@ export default async function OrgDetailPage({
                 </section>
               )}
 
-              {/* Role brief */}
               <section className="border-t border-[var(--hairline)] pt-8">
                 <h2 className="font-mono-tabular text-[11px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">
                   Audited role brief
@@ -370,9 +372,7 @@ export default async function OrgDetailPage({
               </section>
             </div>
 
-            {/* Right col */}
             <div className="space-y-10 lg:col-span-5">
-              {/* Entity record */}
               <section>
                 <h2 className="font-mono-tabular text-[11px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">
                   Entity record
@@ -398,10 +398,8 @@ export default async function OrgDetailPage({
                 </dl>
               </section>
 
-              {/* Dossier actions — re-evaluate / delete */}
               <DossierActions organizationId={org.id} name={org.name} />
 
-              {/* Complaints */}
               <ComplaintSection organization={org} />
             </div>
           </div>

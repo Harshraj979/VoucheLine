@@ -26,7 +26,7 @@ export default async function RegistryPage({
       : "ALL";
 
   let organizations: OrganizationRecord[] = [];
-  let dbError: string | null = null;
+  let dbError = false;
   let userName = "User";
 
   try {
@@ -37,15 +37,13 @@ export default async function RegistryPage({
       userName = payload.name;
     }
   } catch {
-    // Middleware handles session validation
+    // Middleware handles unauthenticated redirects.
   }
 
   try {
     organizations = await listOrganizations();
   } catch {
-    // Never leak deployment internals (connection strings, env names)
-    // to end users — the generic message below is all they see.
-    dbError = "unavailable";
+    dbError = true;
   }
 
   const verified = organizations.filter((o) => o.verdict === "VERIFIED").length;
@@ -104,7 +102,6 @@ export default async function RegistryPage({
             </div>
           ) : (
             <>
-              {/* Editorial header */}
               <p
                 className="text-[var(--ink-muted)]"
                 style={{ fontFamily: MONO_FONT, fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase" }}
@@ -124,7 +121,6 @@ export default async function RegistryPage({
                 </Link>
               </p>
 
-              {/* Stats row — one hairline-divided strip; each cell filters. */}
               <div className="mt-8 flex overflow-x-auto border-y border-[var(--hairline)]">
                 {stats.map(({ label, value, verdict }) => {
                   const href = verdict === "ALL" ? "/" : `/?verdict=${verdict}`;

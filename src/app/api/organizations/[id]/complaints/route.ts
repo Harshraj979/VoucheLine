@@ -2,17 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { addComplaintAndReevaluate, getErrorCode } from "@/lib/db";
 import { assertSameOrigin, requireAuth } from "@/lib/auth";
+import { parseBody, parsePositiveIntId } from "@/lib/validation";
 
-const ID_PATTERN = /^\d+$/;
-
-function parseId(raw: string): number | null {
-  if (!ID_PATTERN.test(raw)) return null;
-  const id = parseInt(raw, 10);
-  return Number.isInteger(id) && id > 0 ? id : null;
-}
-
-// No silent coercion: a present-but-invalid category/severity is a 400.
-// reporterRole defaults only when absent or empty after trimming.
 const complaintSchema = z.object({
   category: z.enum([
     "UPFRONT_FEE",
@@ -27,10 +18,6 @@ const complaintSchema = z.object({
   reporterRole: z.string().trim().max(100).optional(),
 });
 
-function firstIssue(error: z.ZodError): string {
-  return error.issues[0]?.message ?? "Invalid input";
-}
-
 export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
@@ -44,7 +31,7 @@ export async function POST(
     }
 
     const { id } = await context.params;
-    const numericId = parseId(id);
+    const numericId = parsePositiveIntId(id);
     if (numericId === null) {
       return NextResponse.json({ error: "Invalid organization id" }, { status: 400 });
     }
@@ -56,9 +43,9 @@ export async function POST(
       return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
     }
 
-    const parsed = complaintSchema.safeParse(body);
-    if (!parsed.success) {
-      return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 });
+    const parsed = parseBody(complaintSchema, body);
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 });
     }
 
     const result = await addComplaintAndReevaluate({
@@ -66,10 +53,7 @@ export async function POST(
       category: parsed.data.category,
       severity: parsed.data.severity,
       summary: parsed.data.summary,
-      reporterRole:
-        parsed.data.reporterRole && parsed.data.reporterRole.trim()
-          ? parsed.data.reporterRole.trim()
-          : "Student Applicant",
+      reporterRole: parsed.data.reporterRole?.trim() || "Student Applicant",
     });
 
     if (!result) {

@@ -9,26 +9,20 @@ import {
 } from "@/lib/auth";
 import { parseBody, signupSchema } from "@/lib/validation";
 import {
+  authRateLimitKey,
   checkLoginRateLimit,
   clearLoginRateLimit,
-  loginRateLimitKey,
+  clientIp,
   recordLoginFailure,
 } from "@/lib/rate-limit";
 
-/**
- * POST /api/auth/signup — public registration. Anyone can create an
- * account; every account is an equal user (there is no admin role and
- * no privileged account). A successful signup signs the user straight
- * in with the same session cookie login uses.
- *
- * - Same CSRF guard and rate limit as login (keyed by IP + email).
- * - Duplicate email is a 409 that points the user at login instead of
- *   leaking anything else.
- * - Passwords are stored as salted scrypt hashes, never in plain text.
- */
-function clientIp(req: NextRequest): string | null {
-  const forwarded = req.headers.get("x-forwarded-for");
-  return forwarded?.split(",")[0]?.trim() ?? null;
+function isUniqueViolation(err: unknown): boolean {
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    "code" in err &&
+    (err as { code?: unknown }).code === "P2002"
+  );
 }
 
 export async function POST(req: NextRequest) {
@@ -51,7 +45,7 @@ export async function POST(req: NextRequest) {
       typeof rawBody === "object" && rawBody !== null && "email" in rawBody
         ? String((rawBody as { email?: unknown }).email ?? "")
         : "";
-    const rateKey = loginRateLimitKey(clientIp(req), rawEmail);
+    const rateKey = authRateLimitKey("signup", clientIp(req), rawEmail);
     const limit = checkLoginRateLimit(rateKey);
     if (!limit.allowed) {
       const res = NextResponse.json(
@@ -86,12 +80,13 @@ export async function POST(req: NextRequest) {
         data: { email, passwordHash: hashPassword(password), name },
       });
     } catch (err) {
-      // A concurrent signup may have created the same email first.
-      console.error("Signup failed:", err);
-      return NextResponse.json(
-        { error: "An account with this email already exists. Try signing in." },
-        { status: 409 }
-      );
+      if (isUniqueViolation(err)) {
+        return NextResponse.json(
+          { error: "An account with this email already exists. Try signing in." },
+          { status: 409 }
+        );
+      }
+      throw err;
     }
 
     clearLoginRateLimit(rateKey);
@@ -108,7 +103,6 @@ export async function POST(req: NextRequest) {
     res.cookies.set(COOKIE_NAME, token, COOKIE_OPTIONS);
     return res;
   } catch (err) {
-    // Never leak internals (Prisma / DB errors) to the client.
     console.error("Signup failed:", err);
     return NextResponse.json({ error: "Signup failed." }, { status: 500 });
   }

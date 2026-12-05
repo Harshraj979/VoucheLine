@@ -12,7 +12,6 @@ type SortKey = "score" | "newest" | "name" | "cases";
 
 const MONO_FONT = "var(--font-ibm-plex-mono), ui-monospace, monospace";
 
-/* Verdict colours from the brief — muted, data only. */
 const VERDICT_ACTIVE: Record<Verdict, { bg: string; border: string; text: string }> = {
   VERIFIED: { bg: "#e3efe7", border: "#bfd8c6", text: "#1f7a4d" },
   CAUTION: { bg: "#f3ead3", border: "#e0d2a8", text: "#9a6a00" },
@@ -67,8 +66,6 @@ export function RegistryClient({
   const [sort, setSort] = useState<SortKey>("score");
   const [page, setPage] = useState(1);
 
-  // Sync when the server prop changes (e.g. after a complaint re-scores
-  // an org on the detail page and the user navigates back).
   useEffect(() => {
     setOrganizations(initial);
   }, [initial]);
@@ -77,10 +74,9 @@ export function RegistryClient({
     setVerdict(initialVerdict);
   }, [initialVerdict]);
 
-  // Reset to the first page whenever the filter changes.
   useEffect(() => {
     setPage(1);
-  }, [query, verdict, sort]);
+  }, [query, verdict, sort, initial]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -124,8 +120,6 @@ export function RegistryClient({
 
   function applyVerdict(next: "ALL" | Verdict) {
     setVerdict(next);
-    // Keep the URL in sync so the stat strip on the registry page and
-    // the filter agree, and a filtered view is shareable / refresh-safe.
     router.replace(next === "ALL" ? "/" : `/?verdict=${next}`, { scroll: false });
   }
 
@@ -140,7 +134,6 @@ export function RegistryClient({
 
   return (
     <div>
-      {/* Toolbar — minimal: search + sort + verdict filter, hairline only. */}
       <div className="flex flex-col gap-3 border-b border-[var(--hairline)] pb-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="relative max-w-72 flex-1">
           <Search
@@ -221,7 +214,6 @@ export function RegistryClient({
         </div>
       </div>
 
-      {/* Table — hairline rows only, no boxed chrome. */}
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left">
           <thead>
